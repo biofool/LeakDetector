@@ -85,12 +85,8 @@ async function sendViaCloudflare(to: string, subject: string, text: string, cc?:
   }
 }
 
-async function sendEmail(to: string, subject: string, text: string, cc?: string): Promise<void> {
+export async function send(to: string, subject: string, text: string, cc?: string): Promise<void> {
   if (config.cloudflare.token) return sendViaCloudflare(to, subject, text, cc);
   if (config.postmark.token) return sendViaPostmark(to, subject, text, cc);
   throw new Error('no email provider configured (CF_API_TOKEN or POSTMARK_TOKEN)');
-}
-
-export async function send(recipient: string, subject: string, text: string, cc?: string): Promise<void> {
-  return sendEmail(recipient, subject, text, cc);
 }

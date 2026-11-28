@@ -3,7 +3,7 @@
 // Sign-in form + volunteer directory extracted to components/ (issue #68).
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { session, listReports, patchReport, patchPhotoHidden, getReport, listVolunteers, ApiError } from '../api/reports.js';
+import { session, listReports, patchReport, patchPhotoHidden, getReport, listVolunteers, ApiError, OPEN_STATUSES } from '../api/reports.js';
 import type { Report, StaffSession, Status, Volunteer } from '../api/reports.js';
 import { StatusBadge, SlaBadge } from '../components/StatusBadge.js';
 import { StaffLogin } from '../components/StaffLogin.js';
@@ -46,7 +46,7 @@ export default function DashboardPage() {
     try {
       const params =
         filter === 'all' ? { sort: 'sla_due_at' as const, include_duplicates: true }
-        : filter === 'open' ? { sort: 'sla_due_at' as const, status: 'received,investigating,contractor_assigned' }
+        : filter === 'open' ? { sort: 'sla_due_at' as const, status: OPEN_STATUSES.join(',') }
         : { sort: 'sla_due_at' as const, sla: filter };
       const r = await listReports({ ...params, limit: 200 }, sess.token);
       setReports(r.results);

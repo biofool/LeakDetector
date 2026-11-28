@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import LeafletMap from '../components/LeafletMap.js';
 import { StatusBadge, SlaBadge } from '../components/StatusBadge.js';
 import CouncilContact from '../components/CouncilContact.js';
-import { getReport, confirmReport } from '../api/reports.js';
+import { getReport, confirmReport, OPEN_STATUSES } from '../api/reports.js';
 import type { Report } from '../api/reports.js';
 import { timeAgo } from '../util/format.js';
 import { useLang } from '../i18n/LanguageContext.js';
@@ -25,7 +25,7 @@ export default function ReportStatusPage() {
   if (err) return <main className="mx-auto max-w-xl p-6"><p className="text-red-600">{err}</p></main>;
   if (!report) return <main className="mx-auto max-w-xl p-6"><p className="text-slate-500">{m.common.loading}</p></main>;
 
-  const open = ['received', 'investigating', 'contractor_assigned'].includes(report.status);
+  const open = OPEN_STATUSES.includes(report.status);
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6">

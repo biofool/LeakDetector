@@ -12,8 +12,8 @@ import { findNearby, effectiveRadius } from '../services/duplicates.js';
 import { photoUrl } from '../services/photos.js';
 import { toReport } from '../util/serialize.js';
 import { toRef } from '../util/ref.js';
-import { LOCATIONS, SEVERITIES, STATUSES, OPEN_STATUSES } from '../types.js';
-import { REPORT_SELECT, NEARBY_OPEN_COL, photosOf } from './reports_shared.js';
+import { LOCATIONS, SEVERITIES, STATUSES, OPEN_STATUSES_SQL } from '../types.js';
+import { NEARBY_OPEN_COL, photosOf, reportById, reportSelect } from './reports_shared.js';
 
 const router = Router();
 
@@ -33,8 +33,9 @@ router.get(
   async (req, res, next) => {
     try {
       const q = nearbySchema.parse(req.query);
-      const radius = effectiveRadius(q.radius_m ?? 30, q.accuracy_m);
-      const results = await findNearby(q.lat, q.lng, { radiusM: q.radius_m ?? 30, accuracyM: q.accuracy_m });
+      const radiusM = q.radius_m ?? 30;
+      const radius = effectiveRadius(radiusM, q.accuracy_m);
+      const results = await findNearby(q.lat, q.lng, { radiusM, accuracyM: q.accuracy_m });
       res.json({
         radius_m: radius,
         results: results.map((r) => ({
@@ -59,15 +60,17 @@ router.get(
 // ---------------------------------------------------------------- GET /:id
 router.get('/:id(\\d+)', optionalStaff, async (req, res, next) => {
   try {
-    const { rows } = await query(`${REPORT_SELECT} WHERE r.id = $1`, [req.params.id]);
-    const row = rows[0];
+    const row = await reportById(req.params.id);
     if (!row) throw new ApiError(404, 'not_found', 'report not found');
-    const staff = Boolean(req.user && canAccess(req.user, row.council_id));
-    const { rows: history } = await query(
-      'SELECT from_status, to_status, changed_at FROM report_status_history WHERE report_id = $1 ORDER BY changed_at, id',
-      [req.params.id],
-    );
-    res.json(toReport(row, await photosOf(row.id), staff, history));
+    const staff = Boolean(req.user && canAccess(req.user, row.council_id!));
+    const [{ rows: history }, photos] = await Promise.all([
+      query(
+        'SELECT from_status, to_status, changed_at FROM report_status_history WHERE report_id = $1 ORDER BY changed_at, id',
+        [req.params.id],
+      ),
+      photosOf(Number(row.id)),
+    ]);
+    res.json(toReport(row, photos, staff, history));
   } catch (e) {
     next(e);
   }
@@ -120,21 +123,16 @@ router.get('/', optionalStaff, async (req, res, next) => {
     };
     const csv = (s?: string) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : null);
 
-    const statuses = csv(q.status);
-    if (statuses?.length) {
-      if (statuses.some((s) => !(STATUSES as readonly string[]).includes(s))) throw bad(`status must be one of ${STATUSES.join(', ')}`);
-      cond('r.status = ANY(?::report_status[])', statuses);
-    }
-    const categories = csv(q.category);
-    if (categories?.length) {
-      if (categories.some((s) => !(LOCATIONS as readonly string[]).includes(s))) throw bad(`category must be one of ${LOCATIONS.join(', ')}`);
-      cond('r.category = ANY(?::leak_location[])', categories);
-    }
-    const severities = csv(q.severity);
-    if (severities?.length) {
-      if (severities.some((s) => !(SEVERITIES as readonly string[]).includes(s))) throw bad(`severity must be one of ${SEVERITIES.join(', ')}`);
-      cond('r.severity = ANY(?::leak_severity[])', severities);
-    }
+    // Comma-separated enum filter → `col = ANY(?::type[])`, validated first.
+    const enumFilter = (key: 'status' | 'category' | 'severity', allowed: readonly string[], pgType: string) => {
+      const values = csv(q[key]);
+      if (!values?.length) return;
+      if (values.some((s) => !allowed.includes(s))) throw bad(`${key} must be one of ${allowed.join(', ')}`);
+      cond(`r.${key} = ANY(?::${pgType}[])`, values);
+    };
+    enumFilter('status', STATUSES, 'report_status');
+    enumFilter('category', LOCATIONS, 'leak_location');
+    enumFilter('severity', SEVERITIES, 'leak_severity');
     if (q.council_zone_id) {
       const zid = Number(q.council_zone_id);
       if (!Number.isInteger(zid)) throw bad('council_zone_id must be an integer');
@@ -154,7 +152,7 @@ router.get('/', optionalStaff, async (req, res, next) => {
     }
     const SLA_FILTERS = ['on_track', 'due_soon', 'breached'];
     if (q.sla !== undefined && !SLA_FILTERS.includes(q.sla)) throw bad(`sla must be one of ${SLA_FILTERS.join(', ')}`);
-    const open = `r.status IN ('${OPEN_STATUSES.join("','")}') AND r.is_duplicate_of IS NULL`;
+    const open = `r.status IN ${OPEN_STATUSES_SQL} AND r.is_duplicate_of IS NULL`;
     if (q.sla === 'breached') where.push(`${open} AND r.sla_due_at < now()`);
     if (q.sla === 'due_soon') {
       where.push(`${open} AND r.sla_due_at >= now() AND r.sla_due_at - now() <= LEAST(interval '2 hours', (r.sla_due_at - r.created_at) * 0.25)`);
@@ -188,7 +186,7 @@ router.get('/', optionalStaff, async (req, res, next) => {
         vals,
       ),
       query(
-        `${REPORT_SELECT.replace('SELECT r.*,', `SELECT r.*${extraCols},`)} ${whereSql} ORDER BY ${orderBy} LIMIT $${vals.length + 1} OFFSET $${vals.length + 2}`,
+        `${reportSelect(extraCols)} ${whereSql} ORDER BY ${orderBy} LIMIT $${vals.length + 1} OFFSET $${vals.length + 2}`,
         [...vals, limit, (page - 1) * limit],
       ),
     ]);

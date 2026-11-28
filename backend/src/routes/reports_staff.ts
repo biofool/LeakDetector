@@ -1,6 +1,6 @@
 // backend/src/routes/reports_staff.ts — spec §3: staff-only mutations
 // (PATCH /:id/photos/:photoId, PATCH /:id). Mounted by reports.ts.
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { query, withTx } from '../db.js';
 import { ApiError } from '../middleware/errors.js';
@@ -11,22 +11,28 @@ import { queue } from '../services/outbox.js';
 import { toReport } from '../util/serialize.js';
 import { toRef } from '../util/ref.js';
 import { LOCATIONS, SEVERITIES, STATUSES } from '../types.js';
-import type { Location, Severity, Status, ReportRow } from '../types.js';
-import { REPORT_SELECT, NEARBY_OPEN_COL, photosOf } from './reports_shared.js';
+import type { Location, Severity, Status } from '../types.js';
+import { REPORT_SELECT, NEARBY_OPEN_COL, photosOf, reportById, reportSelect } from './reports_shared.js';
 
 const router = Router();
+
+/** Load report :id for the signed-in staff user — 404 if missing, 403 if
+ *  it belongs to another council. */
+async function ownReport(req: Request) {
+  const row = await reportById(req.params.id);
+  if (!row) throw new ApiError(404, 'not_found', 'report not found');
+  if (!canAccess(req.user!, row.council_id!)) {
+    throw new ApiError(403, 'forbidden', 'report belongs to another council');
+  }
+  return row;
+}
 
 // -------------------------------------------- PATCH /:id/photos/:photoId
 // Staff photo moderation — hide photos showing faces, plates, etc. [D-07]
 router.patch('/:id(\\d+)/photos/:photoId(\\d+)', requireStaff, async (req, res, next) => {
   try {
     const body = z.object({ is_hidden: z.boolean() }).parse(req.body);
-    const { rows } = await query(`${REPORT_SELECT} WHERE r.id = $1`, [req.params.id]);
-    const row = rows[0] as ReportRow | undefined;
-    if (!row) throw new ApiError(404, 'not_found', 'report not found');
-    if (!canAccess(req.user!, row.council_id!)) {
-      throw new ApiError(403, 'forbidden', 'report belongs to another council');
-    }
+    await ownReport(req);
     const { rows: photos } = await query(
       'SELECT id, storage_key, thumb_key, is_hidden FROM report_photos WHERE id = $1 AND report_id = $2',
       [req.params.photoId, req.params.id],
@@ -93,14 +99,13 @@ const patchSchema = z.object({
 router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
   try {
     const patch = patchSchema.parse(req.body);
-    const { rows } = await query(`${REPORT_SELECT} WHERE r.id = $1`, [req.params.id]);
-    const row = rows[0] as ReportRow | undefined;
-    if (!row) throw new ApiError(404, 'not_found', 'report not found');
-    if (!canAccess(req.user!, row.council_id!)) {
-      throw new ApiError(403, 'forbidden', 'report belongs to another council');
-    }
+    const row = await ownReport(req);
 
-    if (patch.status && patch.status !== row.status && !TRANSITIONS[row.status].includes(patch.status)) {
+    const statusChanged = patch.status !== undefined && patch.status !== row.status;
+    // Closing = an actual move to resolved/closed_private, not a re-PATCH.
+    const closing = statusChanged && (patch.status === 'resolved' || patch.status === 'closed_private');
+    const closeTemplate = patch.status === 'resolved' ? 'reporter_resolved' : 'reporter_private';
+    if (statusChanged && !TRANSITIONS[row.status].includes(patch.status!)) {
       throw new ApiError(409, 'invalid_transition', `cannot move ${row.status} → ${patch.status}`);
     }
 
@@ -109,9 +114,8 @@ router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
       const vals: unknown[] = [];
       const set = (col: string, v: unknown) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
 
-      if (patch.status && patch.status !== row.status) {
+      if (statusChanged) {
         set('status', patch.status);
-        const closing = patch.status === 'resolved' || patch.status === 'closed_private';
         sets.push(closing ? 'resolved_at = now()' : 'resolved_at = NULL');
       }
       if (patch.severity !== undefined) set('severity', patch.severity);
@@ -157,7 +161,7 @@ router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
         vals,
       );
       const id = Number(out[0].id);
-      if (patch.status && patch.status !== row.status) {
+      if (statusChanged) {
         await client.query(
           'INSERT INTO report_status_history (report_id, from_status, to_status, changed_by) VALUES ($1, $2, $3, $4)',
           [id, row.status, patch.status, req.user!.id],
@@ -167,14 +171,12 @@ router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
 
       // Reporter messaging on closure — only on an actual status change,
       // not on re-PATCH of an already-closed report.
-      const closing =
-        (patch.status === 'resolved' || patch.status === 'closed_private') && patch.status !== row.status;
       if (closing && row.reporter_contact?.includes('@')) {
         await queue(client, {
           report_id: id,
           channel: 'email',
           recipient: row.reporter_contact,
-          template: patch.status === 'resolved' ? 'reporter_resolved' : 'reporter_private',
+          template: closeTemplate,
           payload: { ref },
         });
       }
@@ -192,14 +194,12 @@ router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
             'INSERT INTO report_status_history (report_id, from_status, to_status, changed_by) VALUES ($1, $2, $3, $4)',
             [Number(d.id), d._from, patch.status, req.user!.id],
           );
-        }
-        for (const d of dups) {
           if (d.reporter_contact?.includes('@')) {
             await queue(client, {
               report_id: Number(d.id),
               channel: 'email',
               recipient: d.reporter_contact,
-              template: patch.status === 'resolved' ? 'reporter_resolved' : 'reporter_private',
+              template: closeTemplate,
               payload: { ref: toRef(d.id), parent_ref: ref },
             });
           }
@@ -209,7 +209,7 @@ router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
     });
 
     const { rows: final } = await query(
-      `${REPORT_SELECT.replace('SELECT r.*,', `SELECT r.*${NEARBY_OPEN_COL},`)} WHERE r.id = $1`,
+      `${reportSelect(NEARBY_OPEN_COL)} WHERE r.id = $1`,
       [updated],
     );
     res.json(toReport(final[0], await photosOf(updated), true));

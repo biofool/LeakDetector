@@ -25,16 +25,19 @@ const confirmForm = (action: 'verify' | 'unsubscribe', token: string, label: str
 
 interface VolunteerTokenRow { id: number; active: boolean; verified: boolean }
 
+/** An invalid uuid literal is a cast error (22P02), not a 500 — answer with
+ *  `fallback` (no match) instead. */
+const unlessBadUuid = <T>(fallback: T) => (e: unknown): T => {
+  if (String((e as { code?: string }).code) === '22P02') return fallback;
+  throw e;
+};
+
 async function byToken(raw: unknown): Promise<VolunteerTokenRow | null> {
   const token = String(raw ?? '');
   const { rows } = await query(
     'SELECT id, active, verified FROM volunteers WHERE unsubscribe_token = $1::uuid',
     [token],
-  ).catch((e) => {
-    // invalid uuid literal → cast error, not a 500
-    if (String((e as { code?: string }).code) === '22P02') return { rows: [] };
-    throw e;
-  });
+  ).catch(unlessBadUuid({ rows: [] }));
   return rows[0] ?? null;
 }
 
@@ -67,10 +70,7 @@ router.post('/unsubscribe', originCheck, async (req, res, next) => {
     const { rowCount } = await query(
       'UPDATE volunteers SET active = false WHERE unsubscribe_token = $1::uuid AND active',
       [tokenFromBody(req)],
-    ).catch((e) => {
-      if (String((e as { code?: string }).code) === '22P02') return { rowCount: 0 };
-      throw e;
-    });
+    ).catch(unlessBadUuid({ rowCount: 0 }));
     res.type('html').status(rowCount ? 200 : 404).send(
       rowCount
         ? page('You’re unsubscribed', 'Kua mutu tō whai muri — you will not get any more volunteer emails.')
@@ -105,10 +105,7 @@ router.post('/verify', originCheck, async (req, res, next) => {
     const { rowCount } = await query(
       'UPDATE volunteers SET verified = true, active = true WHERE unsubscribe_token = $1::uuid',
       [tokenFromBody(req)],
-    ).catch((e) => {
-      if (String((e as { code?: string }).code) === '22P02') return { rowCount: 0 };
-      throw e;
-    });
+    ).catch(unlessBadUuid({ rowCount: 0 }));
     res.type('html').status(rowCount ? 200 : 404).send(
       rowCount
         ? page('Signup confirmed', 'Ka rawe — you will now get volunteer alert emails for your zone.')
