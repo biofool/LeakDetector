@@ -24,9 +24,13 @@ import json
 import os
 import re
 import subprocess
+from pathlib import Path
 import sys
 import urllib.error
 import urllib.request
+
+# Canonical copy lives in biofool/starter/scripts/ — sync, never edit vendored copies.
+__version__ = "2026.11.21"
 
 MAX_DIFF = 12000  # chars; keep state small per Jev guidance
 
@@ -86,6 +90,10 @@ def git(*args):
 SECRET_RES = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"\b(ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{16,}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
     re.compile(r"(?i)(secret|token|api[_-]?key|password)\s*[:=]\s*['\"]?[A-Za-z0-9_/+\-.]{20,}"),
 ]
 
@@ -119,6 +127,13 @@ def _key_candidates():
         if val and val not in seen:
             seen.add(val)
             cands.append((name, val))
+    try:  # repo-local resolver hook (e.g. story_graph config/secrets.py)
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from config.secrets import resolve_secret
+        for name in ("JEV_API_KEY", "OPENROUTER_API_KEY"):
+            add(name, resolve_secret(name))
+    except Exception:
+        pass
     for name in ("JEV_API_KEY", "OPENROUTER_API_KEY"):
         add(name, os.environ.get(name))
     for envf in (".env", ".env.secrets", "backend/.env",
