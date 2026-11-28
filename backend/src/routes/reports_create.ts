@@ -15,7 +15,8 @@ import { processPhoto, removeKeys } from '../services/photos.js';
 import type { ProcessedPhoto } from '../services/photos.js';
 import { queue } from '../services/outbox.js';
 import { alertTargets } from '../services/submission.js';
-import { toRef } from '../util/ref.js';
+import { toRef, trackingUrl, volunteerLink } from '../util/ref.js';
+import { councilContact } from '../util/serialize.js';
 import { LOCATIONS, SEVERITIES } from '../types.js';
 import type { ReportRow } from '../types.js';
 
@@ -88,6 +89,7 @@ router.post(
       }
 
       const contact = normaliseContact(input.reporter_contact);
+      const reporterEmail = contact?.includes('@') ? contact : undefined;
       const zone = await zoneForPoint(input.lng, input.lat);
       if (!zone) {
         throw new ApiError(422, 'outside_service_area', 'no partner council covers this location');
@@ -110,7 +112,7 @@ router.post(
           [id, 'received'],
         );
         const ref = toRef(id);
-        const tracking_url = `${config.publicBaseUrl}/r/${id}`;
+        const tracking_url = trackingUrl(id);
 
         for (const p of photos) {
           await client.query(
@@ -122,10 +124,9 @@ router.post(
 
         // Reporter is CC'd on the authority alert when the contact is an
         // email address (#24). payload.cc → Postmark Cc in the worker.
-        const cc = contact?.includes('@') ? contact : undefined;
         const payload = {
           ref, category: input.category, severity: input.severity, tracking_url,
-          zone: zone.name, sla_due_at, cc, lat: input.lat, lng: input.lng,
+          zone: zone.name, sla_due_at, cc: reporterEmail, lat: input.lat, lng: input.lng,
         };
         // The council's submission_channel picks the intake adapter (#35);
         // unimplemented channels and empty targets fall back to email.
@@ -141,11 +142,11 @@ router.post(
           });
         }
         // Email-only notifications: phone-only reporters get no receipt.
-        if (contact?.includes('@')) {
+        if (reporterEmail) {
           await queue(client, {
             report_id: id,
             channel: 'email',
-            recipient: contact,
+            recipient: reporterEmail,
             template: 'reporter_receipt',
             payload,
           });
@@ -169,7 +170,7 @@ router.post(
               ref, category: input.category, severity: input.severity,
               tracking_url, zone: zone.name,
               volunteer_name: v.name,
-              unsubscribe_url: `${config.apiPublicUrl}/api/v1/volunteers/unsubscribe?token=${v.unsubscribe_token}`,
+              unsubscribe_url: volunteerLink('unsubscribe', v.unsubscribe_token),
             },
             dedupe_key: `volunteer_new_report:${id}:${v.id}`,
           });
@@ -224,14 +225,7 @@ router.post(
           id: zone.id,
           name: zone.name,
           council: zone.council_name,
-          contact: {
-            entity: zone.entity,
-            phone: zone.contact_phone,
-            form_url: zone.contact_form_url,
-            app: zone.contact_app,
-            sms_number: zone.submission_channel === 'sms'
-              ? (zone.channel_config?.sms_number ?? null) : null,
-          },
+          contact: councilContact(zone),
         },
         sla_due_at,
         tracking_url: report.tracking_url,

@@ -1,6 +1,7 @@
 // backend/src/services/duplicates.ts — spec §5. ST_DWithin on geography is
 // metres and uses reports_geog_gix; the cast must match the index exactly.
 import { query } from '../db.js';
+import { OPEN_STATUSES_SQL } from '../types.js';
 
 export interface NearbyResult {
   id: number;
@@ -39,7 +40,7 @@ export async function findNearby(lat: number, lng: number, opts: NearbyOptions =
                       ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
                       $3)
        AND r.is_duplicate_of IS NULL
-       AND ( r.status IN ('received','investigating','contractor_assigned')
+       AND ( r.status IN ${OPEN_STATUSES_SQL}
              OR r.resolved_at > now() - interval '7 days' )
        AND ($4::bigint IS NULL OR r.id <> $4)
      ORDER BY distance_m

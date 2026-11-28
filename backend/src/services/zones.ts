@@ -1,6 +1,7 @@
 // backend/src/services/zones.ts — point-in-polygon zone lookup (spec §2).
 // ST_MakePoint takes (lng, lat) — longitude first.
 import { query } from '../db.js';
+import type { ChannelConfig, SubmissionChannel } from './submission.js';
 
 export interface Zone {
   id: number;
@@ -12,8 +13,8 @@ export interface Zone {
   contact_phone: string | null;
   contact_form_url: string | null;
   contact_app: string | null;
-  submission_channel: 'email' | 'sms' | 'form_automation' | 'vendor_api';
-  channel_config: { sms_number?: string; email_to?: string[] } & Record<string, unknown>;
+  submission_channel: SubmissionChannel;
+  channel_config: ChannelConfig & Record<string, unknown>;
 }
 
 /** Smallest covering zone wins when zones overlap. Null when uncovered [D-11]. */

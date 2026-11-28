@@ -5,13 +5,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query, pool } from '../db.js';
-import { config } from '../config.js';
 import { ApiError } from '../middleware/errors.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { originCheck } from '../middleware/originCheck.js';
 import { zoneForPoint } from '../services/zones.js';
 import { queue } from '../services/outbox.js';
 import { HELP_TYPES } from '../types.js';
+import { volunteerLink } from '../util/ref.js';
 
 const router = Router();
 
@@ -79,8 +79,8 @@ router.post(
         payload: {
           volunteer_name: input.name,
           zone: zone[0].name,
-          verify_url: `${config.apiPublicUrl}/api/v1/volunteers/verify?token=${v.unsubscribe_token}`,
-          unsubscribe_url: `${config.apiPublicUrl}/api/v1/volunteers/unsubscribe?token=${v.unsubscribe_token}`,
+          verify_url: volunteerLink('verify', v.unsubscribe_token),
+          unsubscribe_url: volunteerLink('unsubscribe', v.unsubscribe_token),
         },
         dedupe_key: `volunteer_verify:${v.id}:${new Date().toISOString().slice(0, 10)}`,
       });
