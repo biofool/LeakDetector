@@ -113,6 +113,12 @@ def scan_content(content: str, filepath: Path) -> list[dict]:
                     continue
                 if "=" in line:
                     value_part = line.split("=", 1)[1].strip()
+                    # A trailing comment (" # example", " # fake") is NOT part
+                    # of the value — it must not suppress a real key
+                    # (adversarial review 2026-11-29, tickets/004).
+                    value_part = re.split(r"\s+#", value_part, maxsplit=1)[0].strip()
+                    # surrounding quotes are syntax, not value content
+                    value_part = value_part.strip("\"'")
                     if PLACEHOLDER_RE.search(value_part) and len(value_part) < 40:
                         continue
                 if name == "pem_private_key" and _pem_is_illustration(

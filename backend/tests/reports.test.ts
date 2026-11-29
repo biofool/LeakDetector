@@ -51,6 +51,29 @@ describe('POST /api/v1/reports', () => {
     expect(got.body.reporter_contact).toBe('+64215550199');
   });
 
+  it('never carries the unverified reporter contact as cc on any outbox mail (tickets/001)', async () => {
+    // Regression: an email-shaped reporter_contact used to ride in
+    // payload.cc on the authority alert — exposing the council duty mailbox
+    // and enabling abuse mail to arbitrary addresses.
+    const create = await request(app)
+      .post('/api/v1/reports')
+      .field('category', 'berm').field('severity', 'minor')
+      .field('lat', '-41.46').field('lng', '174.96')
+      .field('reporter_contact', 'reporter.cc@example.nz');
+    expect(create.status).toBe(201);
+    const { rows } = await pool.query(
+      'SELECT template, payload FROM notification_outbox WHERE report_id = $1',
+      [create.body.id],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(r.payload.cc).toBeUndefined();
+    }
+    // The reporter receipt still goes out — as its own email, To-only.
+    const receipts = rows.filter((r) => r.template === 'reporter_receipt');
+    expect(receipts.length).toBe(1);
+  });
+
   it('rejects bad category / out-of-range coords with 400', async () => {
     const bad = await request(app)
       .post('/api/v1/reports')

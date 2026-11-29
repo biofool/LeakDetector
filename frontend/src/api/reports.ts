@@ -193,11 +193,16 @@ export interface Volunteer {
 export const listVolunteers = (token: string) =>
   req<{ results: Volunteer[] }>('/volunteers', {}, token);
 
+// sessionStorage, not localStorage: the SPA shares the peec.biz origin with
+// other apps, and localStorage is readable by every one of them (and
+// persists beyond the session). sessionStorage is per-tab, so a co-tenant
+// app open in another tab cannot read the staff bearer token. The durable
+// fix is a dedicated origin — tickets/002.
 const TOKEN_KEY = 'ld_staff_token';
 export const session = {
   get(): StaffSession | null {
-    try { return JSON.parse(localStorage.getItem(TOKEN_KEY) ?? 'null'); } catch { return null; }
+    try { return JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null'); } catch { return null; }
   },
-  set(s: StaffSession) { localStorage.setItem(TOKEN_KEY, JSON.stringify(s)); },
-  clear() { localStorage.removeItem(TOKEN_KEY); },
+  set(s: StaffSession) { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(s)); },
+  clear() { sessionStorage.removeItem(TOKEN_KEY); },
 };

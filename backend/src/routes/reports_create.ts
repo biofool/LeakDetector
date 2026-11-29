@@ -122,11 +122,14 @@ router.post(
           );
         }
 
-        // Reporter is CC'd on the authority alert when the contact is an
-        // email address (#24). payload.cc → Postmark Cc in the worker.
+        // The reporter is NEVER CC'd on the authority alert: the contact is
+        // unverified, so CC would expose the council's private duty mailbox
+        // to any submitter and let the service send abuse mail to arbitrary
+        // addresses from the leaks@ sender domain (adversarial review
+        // 2026-11-29, tickets/001). The reporter gets reporter_receipt only.
         const payload = {
           ref, category: input.category, severity: input.severity, tracking_url,
-          zone: zone.name, sla_due_at, cc: reporterEmail, lat: input.lat, lng: input.lng,
+          zone: zone.name, sla_due_at, lat: input.lat, lng: input.lng,
         };
         // The council's submission_channel picks the intake adapter (#35);
         // unimplemented channels and empty targets fall back to email.

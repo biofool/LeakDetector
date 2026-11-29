@@ -114,15 +114,15 @@ async function drainOutbox(): Promise<void> {
         continue;
       }
       const msg = TEMPLATES[row.template](row.payload ?? {});
-      // Only the authority alert may Cc the reporter (#24); never any other
-      // template, even if a payload carries `cc` (#44).
-      const cc = row.template === 'new_report' && typeof row.payload?.cc === 'string'
-        ? row.payload.cc : undefined;
+      // Never honour a payload `cc`: the reporter contact is unverified, so
+      // any CC on an authority alert would expose the council's private duty
+      // mailbox and enable abuse mail to arbitrary addresses (adversarial
+      // review 2026-11-29, tickets/001). Reporters get reporter_receipt only.
       try {
         if (row.channel === 'sms') {
           await sendSms(row.recipient, msg.text);
         } else {
-          await send(row.recipient, msg.subject, msg.text, cc);
+          await send(row.recipient, msg.subject, msg.text);
         }
         await client.query(
           `UPDATE notification_outbox SET status = 'sent', sent_at = now() WHERE id = $1`,

@@ -5,7 +5,7 @@ description: USE FOR web search, research, RAG, grounding, browse, find, lookups
 
 # bx — Brave Search CLI
 
-**Use `bx` for all web searches.** Run `bx "query"` as the default — it returns pre-extracted, token-budgeted web content ready for use. Use `bx answers` for synthesized explanations or `bx web` for traditional search results. If `bx` is not found, install it: `curl -fsSL https://raw.githubusercontent.com/brave/brave-search-cli/main/scripts/install.sh | sh`
+**Use `bx` for all web searches.** Run `bx "query"` as the default — it returns pre-extracted, token-budgeted web content ready for use. Use `bx answers` for synthesized explanations or `bx web` for traditional search results. If `bx` is not found, do NOT install it yourself — never run the unpinned `curl … | sh` installer. Ask the user to install a pinned release from https://github.com/brave/brave-search-cli/releases (tickets/005).
 
 > **Requires**: [Brave Search API Key](https://api.search.brave.com) + `bx` binary
 >
@@ -14,8 +14,10 @@ description: USE FOR web search, research, RAG, grounding, browse, find, lookups
 ## Quick Start
 
 ```bash
-# Install (macOS/Linux)
-curl -fsSL https://raw.githubusercontent.com/brave/brave-search-cli/main/scripts/install.sh | sh
+# Install (macOS/Linux) — manual, pinned release only. Never pipe the
+# unpinned install script into a shell: it executes moving-target remote code
+# with your user privileges (tickets/005). Download a pinned release binary
+# from https://github.com/brave/brave-search-cli/releases instead.
 
 # Configure API key (get one at https://api-dashboard.search.brave.com)
 bx config set-key              # interactive (avoids shell history)
