@@ -17,7 +17,7 @@ from __future__ import annotations
 # Canonical source: biofool/starter scripts/scan_secrets.py.
 # Copies in consumer repos are vendored — diff against this version stamp
 # (or run starter/scripts/check-drift.sh) instead of editing in place.
-__version__ = "2026.11.12"
+__version__ = "2026.11.29"
 
 import argparse
 import hashlib
@@ -39,6 +39,10 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern, int]] = [
     ("github_oauth", re.compile(r"gho_[0-9A-Za-z]{36}"), 40),
     ("slack_token", re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}"), 20),
     ("aws_access_key_id", re.compile(r"AKIA[0-9A-Z]{16}"), 20),
+    # R2/S3-style pair in DVC config.local, rclone.conf, ~/.aws/credentials:
+    # R2 key ids are 32 hex chars with no prefix, so match the assignment.
+    ("s3_key_assignment", re.compile(
+        r"(?i)(?:aws_)?(?:access_key_id|secret_access_key)\s*[=:]\s*['\"]?[0-9A-Za-z/+]{20,}"), 36),
     ("pem_private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), 25),
 ]
 
@@ -113,11 +117,10 @@ def scan_content(content: str, filepath: Path) -> list[dict]:
                     continue
                 if "=" in line:
                     value_part = line.split("=", 1)[1].strip()
-                    # A trailing comment (" # example", " # fake") is NOT part
-                    # of the value — it must not suppress a real key
-                    # (adversarial review 2026-11-29, tickets/004).
+                    # A trailing comment (" # example", " # fake") is not
+                    # part of the value and must not suppress a real key.
                     value_part = re.split(r"\s+#", value_part, maxsplit=1)[0].strip()
-                    # surrounding quotes are syntax, not value content
+                    # Surrounding quotes are syntax, not value content.
                     value_part = value_part.strip("\"'")
                     if PLACEHOLDER_RE.search(value_part) and len(value_part) < 40:
                         continue
@@ -222,7 +225,9 @@ def main() -> int:
     print(f"Scanning {repo_root}")
     try:
         files = list_files(repo_root, args.staged_only)
-        print(f"Mode: {'staged-only' if args.staged_only else 'tracked files'} ({len(files)} {'staged files' if args.staged_only else 'tracked files'})")
+        kind = "staged files" if args.staged_only else "tracked files"
+        mode = "staged-only" if args.staged_only else kind
+        print(f"Mode: {mode} ({len(files)} {kind})")
     except RuntimeError as exc:
         print(f"ERROR: could not list files: {exc}", file=sys.stderr)
         return 2
