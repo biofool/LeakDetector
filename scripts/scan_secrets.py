@@ -17,7 +17,7 @@ from __future__ import annotations
 # Canonical source: biofool/starter scripts/scan_secrets.py.
 # Copies in consumer repos are vendored — diff against this version stamp
 # (or run starter/scripts/check-drift.sh) instead of editing in place.
-__version__ = "2026.11.29"
+__version__ = "2026.12.03"
 
 import argparse
 import hashlib
@@ -35,10 +35,19 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern, int]] = [
     ("gitlab_pat", re.compile(r"glpat-[0-9A-Za-z_-]{20}"), 26),
     ("openai_api_key", re.compile(r"sk-[0-9A-Za-z]{48}"), 51),
     ("anthropic_api_key", re.compile(r"sk-ant-[0-9A-Za-z_-]{40,}"), 48),
+    ("openai_project_key", re.compile(r"sk-proj-[0-9A-Za-z_-]{20,}"), 30),
     ("github_pat", re.compile(r"ghp_[0-9A-Za-z]{36}"), 40),
     ("github_oauth", re.compile(r"gho_[0-9A-Za-z]{36}"), 40),
+    ("github_fine_grained_pat", re.compile(r"github_pat_[0-9A-Za-z_]{22,}"), 34),
+    ("github_server_token", re.compile(r"gh[usr]_[0-9A-Za-z]{36,}"), 40),
     ("slack_token", re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}"), 20),
-    ("aws_access_key_id", re.compile(r"AKIA[0-9A-Z]{16}"), 20),
+    ("stripe_live_key", re.compile(r"[sr]k_live_[0-9A-Za-z]{16,}"), 24),
+    ("huggingface_token", re.compile(r"hf_[0-9A-Za-z]{30,}"), 34),
+    ("aws_access_key_id", re.compile(r"A(?:KIA|SIA)[0-9A-Z]{16}"), 20),
+    ("facebook_access_token", re.compile(r"EAA[0-9A-Za-z]{20,}"), 24),
+    ("sendgrid_api_key", re.compile(r"SG\.[0-9A-Za-z_-]{16,}\.[0-9A-Za-z_-]{16,}"), 36),
+    # JWT: three base64url segments, header always starts eyJ.
+    ("jwt", re.compile(r"eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}"), 40),
     # R2/S3-style pair in DVC config.local, rclone.conf, ~/.aws/credentials:
     # R2 key ids are 32 hex chars with no prefix, so match the assignment.
     ("s3_key_assignment", re.compile(
@@ -84,16 +93,24 @@ def run_git(args: list[str], repo_root: Path) -> str:
 
 
 def list_files(repo_root: Path, staged: bool) -> list[str]:
-    """Git-tracked files, or only staged (ACM) files when staged=True."""
-    args = (["diff", "--cached", "--name-only", "--diff-filter=ACM"]
-            if staged else ["ls-files"])
-    return [f for f in run_git(args, repo_root).splitlines() if f.strip()]
+    """Git-tracked files, or only staged files when staged=True.
+
+    -z gives NUL-separated, unquoted paths — without it non-ASCII paths come
+    back quoted and `git show :path` then fails on them (story_graph#702).
+    --diff-filter=ACMRT includes renamed-and-edited files: a secret committed
+    in a rename must still be scanned."""
+    args = (["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMRT"]
+            if staged else ["ls-files", "-z"])
+    return [f for f in run_git(args, repo_root).split("\0") if f.strip()]
 
 
 def should_skip_file(filepath: str) -> bool:  # by suffix or containing dir
-    return (not filepath
-            or any(d in filepath.split("/") for d in SKIP_DIRS)
-            or Path(filepath).suffix.lower() in SKIP_SUFFIXES)
+    """Skip by suffix or skip-dir. Skip dirs match at the repo ROOT only —
+    `build/x` is skipped but `src/build/c.py` is real source (story_graph#702)."""
+    if not filepath or Path(filepath).suffix.lower() in SKIP_SUFFIXES:
+        return True
+    return any(filepath == d or filepath.startswith(d.rstrip("/") + "/")
+               for d in SKIP_DIRS)
 
 
 def get_staged_content(repo_root: Path, filepath: str) -> str | None:
@@ -179,6 +196,11 @@ def scan_repo(repo_root: Path, files: list[str], limit: int | None = None,
         filepath = repo_root / filepath_str
         if staged:
             content = get_staged_content(repo_root, filepath_str)
+            if content is None:
+                # A staged blob we cannot read is a scanner failure, not a
+                # clean file — failing open here silently passes secrets
+                # (story_graph#702). main() maps RuntimeError to exit 2.
+                raise RuntimeError(f"could not read staged blob: {filepath_str}")
         else:
             try:
                 content = (filepath.read_text(encoding="utf-8", errors="replace")
@@ -232,8 +254,12 @@ def main() -> int:
         print(f"ERROR: could not list files: {exc}", file=sys.stderr)
         return 2
 
-    report = scan_repo(repo_root, files, limit=args.limit,
-                       offset=args.offset, staged=args.staged_only)
+    try:
+        report = scan_repo(repo_root, files, limit=args.limit,
+                           offset=args.offset, staged=args.staged_only)
+    except RuntimeError as exc:
+        print(f"ERROR: scan failed: {exc}", file=sys.stderr)
+        return 2
     print(f"Files scanned: {report['files_scanned']}\n"
           f"Files skipped: {report['files_skipped']}\n"
           f"Secrets found: {report['secrets_found']}")
