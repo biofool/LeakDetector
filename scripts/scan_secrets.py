@@ -17,7 +17,7 @@ from __future__ import annotations
 # Canonical source: biofool/starter scripts/scan_secrets.py.
 # Copies in consumer repos are vendored — diff against this version stamp
 # (or run starter/scripts/check-drift.sh) instead of editing in place.
-__version__ = "2026.12.03"
+__version__ = "2026.12.08"
 
 import argparse
 import hashlib
@@ -125,7 +125,8 @@ def scan_content(content: str, filepath: Path) -> list[dict]:
     findings = []
     lines_list = content.splitlines()
     for line_num, line in enumerate(lines_list, 1):
-        for name, pattern, min_len in SECRET_PATTERNS:
+        line_matches = []
+        for pattern_order, (name, pattern, min_len) in enumerate(SECRET_PATTERNS):
             for match in pattern.finditer(line):
                 match_text = match.group()
                 # Placeholder check on the MATCHED value only — a "# test key"
@@ -144,16 +145,38 @@ def scan_content(content: str, filepath: Path) -> list[dict]:
                 if name == "pem_private_key" and _pem_is_illustration(
                         lines_list, line_num, line, filepath):
                     continue
-                findings.append({
-                    "pattern_name": name,
-                    "line_number": line_num,
-                    # sha256 fingerprint only — even a prefix aids brute-force
-                    # in a committed/shared audit JSON (biofool/starter#11).
-                    "match_fingerprint": hashlib.sha256(
-                        match_text.encode()).hexdigest()[:8],
-                    "match_length": len(match_text),
-                    "line_redacted": _redact_line(line),
-                })
+                line_matches.append((match.start(), match.end(), pattern_order, name, match_text))
+
+        # Overlapping patterns can see the same credential (for example an
+        # AWS key inside an S3 assignment). Keep the longest match once;
+        # distinct credentials on the same line still produce distinct findings.
+        kept = []
+        for item in line_matches:
+            start, end, order, _name, _text = item
+            contained = False
+            for other in line_matches:
+                if other is item:
+                    continue
+                ostart, oend, oorder, _oname, _otext = other
+                if start >= ostart and end <= oend and (
+                        (oend - ostart) > (end - start)
+                        or ((oend - ostart) == (end - start) and oorder < order)):
+                    contained = True
+                    break
+            if not contained:
+                kept.append(item)
+
+        for _start, _end, _order, name, match_text in sorted(kept):
+            findings.append({
+                "pattern_name": name,
+                "line_number": line_num,
+                # sha256 fingerprint only — even a prefix aids brute-force
+                # in a committed/shared audit JSON (biofool/starter#11).
+                "match_fingerprint": hashlib.sha256(
+                    match_text.encode()).hexdigest()[:8],
+                "match_length": len(match_text),
+                "line_redacted": _redact_line(line),
+            })
     return findings
 
 
