@@ -100,9 +100,12 @@ else
   echo "waiting for remote-setup.sh on the VM (polls every 15 s, 25 min max)…"
   sleep 5
   for i in $(seq 1 100); do
-    if "${SSH[@]}" "grep -q 'remote setup done' /opt/leakdetector/deploy.log"; then break; fi
-    if ! "${SSH[@]}" "pgrep -f remote-setup.sh >/dev/null"; then
-      "${SSH[@]}" "tail -30 /opt/leakdetector/deploy.log" >&2; die "remote-setup.sh exited without 'remote setup done'"
+    if "${SSH[@]}" "grep -q 'remote setup done' /opt/leakdetector/deploy.log 2>/dev/null"; then break; fi
+    RC=$("${SSH[@]}" 'cat /opt/leakdetector/remote-setup.rc 2>/dev/null || true' || true)
+    if [ -n "$RC" ]; then
+      [ "$RC" = 0 ] && break
+      "${SSH[@]}" "tail -30 /opt/leakdetector/deploy.log" >&2
+      die "remote-setup.sh failed (exit $RC) without 'remote setup done'"
     fi
     [ "$i" = 100 ] && { "${SSH[@]}" "tail -30 /opt/leakdetector/deploy.log" >&2; die "remote-setup.sh timed out"; }
     sleep 15

@@ -2,6 +2,8 @@
 # remote-setup.sh — runs ON the backend VM (copied there by deploy.sh).
 # Builds the image, creates secrets once, (re)starts db/api/worker.
 set -e
+# Deploy waiters use this exit-status marker; pgrep -f can match the waiter itself.
+trap 'printf "%s\n" "$?" > /opt/leakdetector/remote-setup.rc' EXIT
 cd /opt/leakdetector/backend
 
 # Host firewall: OCI Ubuntu image REJECTs non-SSH inbound; docker published
