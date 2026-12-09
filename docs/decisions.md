@@ -223,7 +223,7 @@ the text.
 
 - **Issue #34 found:** most NZ councils publish no dedicated leak mailbox; intake is phone-first (24/7 line), an online service-request form, or the Antenno app. Email is usually the general council inbox.
 - **Schema does:** `councils` gains `entity` (servicing body — e.g. Tiaki Wai vs the council itself), `contact_phone`, `contact_form_url`, `contact_app`. `council_zones.alert_emails` stays the email send target.
-- **Data:** `backend/data/council-contacts.json` keyed by Stats NZ TA name, applied by `scripts/import-contacts.ts` (`npm run contacts`). Verified contacts cover 11 TAs; all others keep empty `alert_emails` → `ALERT_FALLBACK_EMAIL`.
+- **Data:** `backend/data/council-contacts.json` keyed by Stats NZ TA name, applied by `scripts/import-contacts.ts` (`npm run contacts`). The importer validates alert email syntax and requires absolute http(s) form URLs before any database write. Verified contacts cover 11 TAs; all others keep empty `alert_emails` → `ALERT_FALLBACK_EMAIL`.
 - **API/UI:** report responses carry `council_zone.contact {entity, phone, form_url, app}`; the public tracking/status pages show a bilingual "urgent? contact the council" card only when channels exist.
 - **Open:** the Tiaki Wai direct mailbox is unconfirmed — the registry uses the legacy `customer@wellingtonwater.co.nz` until Tiaki Wai publishes its own. Snap Send Solve is the incumbent third-party app; no integration planned.
 
