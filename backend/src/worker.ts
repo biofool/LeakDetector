@@ -30,7 +30,7 @@ const TEMPLATES: Record<string, (p: Record<string, unknown>) => { subject: strin
   }),
   reporter_private: (p) => ({
     subject: `${p.ref} is on private property`,
-    text: `${p.ref} was checked and the leak is on the owner’s side — please contact the owner or a plumber.`,
+    text: `${p.ref} was checked and the leak is on the owner’s side — please contact the owner or a plumber.${p.parent_ref ? ` (It was a duplicate of ${p.parent_ref}.)` : ''}`,
   }),
   // Volunteer heads-up (#37) — one email per report per zone volunteer.
   volunteer_new_report: (p) => ({

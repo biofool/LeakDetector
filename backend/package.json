@@ -18,7 +18,8 @@
     "seed": "tsx scripts/seed.ts",
     "zones": "tsx scripts/import-zones.ts",
     "contacts": "tsx scripts/import-contacts.ts",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.unit.config.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.600.0",

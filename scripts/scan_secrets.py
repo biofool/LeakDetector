@@ -44,7 +44,9 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern, int]] = [
     ("stripe_live_key", re.compile(r"[sr]k_live_[0-9A-Za-z]{16,}"), 24),
     ("huggingface_token", re.compile(r"hf_[0-9A-Za-z]{30,}"), 34),
     ("aws_access_key_id", re.compile(r"A(?:KIA|SIA)[0-9A-Z]{16}"), 20),
-    ("facebook_access_token", re.compile(r"EAA[0-9A-Za-z]{20,}"), 24),
+    # EAA is short enough to occur inside ordinary base64 (notably PNG data);
+    # require a non-alphanumeric left boundary so embedded letters are not tokens.
+    ("facebook_access_token", re.compile(r"(?<![0-9A-Za-z])EAA[0-9A-Za-z]{20,}"), 24),
     ("sendgrid_api_key", re.compile(r"SG\.[0-9A-Za-z_-]{16,}\.[0-9A-Za-z_-]{16,}"), 36),
     # JWT: three base64url segments, header always starts eyJ.
     ("jwt", re.compile(r"eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}"), 40),

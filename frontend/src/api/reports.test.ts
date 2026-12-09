@@ -86,3 +86,36 @@ describe('staff session storage (tickets/002)', () => {
     expect(session.get()).toBeNull();
   });
 });
+
+describe('remaining typed endpoint wrappers (RR-LD-038 AC1)', () => {
+  beforeEach(() => {
+    fetchMock.mockResolvedValue(ok({}));
+  });
+
+  it('calls public report, confirm, councils, and volunteer-list endpoints', async () => {
+    const { getReport, confirmReport, listCouncils, listVolunteers } = await import('./reports.js');
+    await getReport(7);
+    await confirmReport(7);
+    await listCouncils();
+    await listVolunteers('tok123');
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls[0]).toContain('/api/v1/reports/7');
+    expect(urls[1]).toContain('/api/v1/reports/7/confirm');
+    expect(urls[2]).toContain('/api/v1/councils');
+    expect(urls[3]).toContain('/api/v1/volunteers');
+    expect((fetchMock.mock.calls[3][1]?.headers as Record<string, string>).Authorization).toBe('Bearer tok123');
+  });
+
+  it('calls photo moderation, login, and volunteer signup with JSON bodies', async () => {
+    const { patchPhotoHidden, login, signupVolunteer } = await import('./reports.js');
+    await patchPhotoHidden(7, 3, true, 'tok123');
+    await login('staff@example.nz', 'secret');
+    await signupVolunteer({ name: 'A', email: 'a@example.nz', council_zone_id: 1, help_types: ['routing'], consent: true });
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/v1/reports/7/photos/3');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ is_hidden: true });
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ email: 'staff@example.nz', password: 'secret' });
+    expect(String(fetchMock.mock.calls[2][0])).toContain('/api/v1/volunteers');
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body)).consent).toBe(true);
+  });
+});
