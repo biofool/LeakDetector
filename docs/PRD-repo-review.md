@@ -15,7 +15,7 @@
 | mode | DELTA |
 | tickets | NEW 0 · OK 0 · MRG 0 · DONE 41 · HOLD 2 · STUCK 0 · DROP 0 |
 | findings open | S1 0 · S2 1 · S3 4 · K 5 |
-| pr | (this checkpoint PR) |
+| pr | #71 |
 | last_ticket_id | RR-LD-043 |
 
 HOLD: RR-LD-039 (deployment — needs Kenneth's yes), RR-LD-043 (operational email go-live / demo-zone retirement — needs Kenneth's yes).
@@ -23,7 +23,7 @@ HOLD: RR-LD-039 (deployment — needs Kenneth's yes), RR-LD-043 (operational ema
 ### Run history
 | date | commit | mode | DONE | HOLD | STUCK | open S1/S2 | pr |
 |---|---|---|---|---|---|---|---|
-| 2026-12-09 | c9573f7a12 | FULL | 41 | 2 | 0 | 0/1 | #70 (tests+fixes) |
+| 2026-12-09 | c9573f7a12 | FULL | 41 | 2 | 0 | 0/1 | #70 (tests+fixes), #71 (checkpoint) |
 
 ### Monthly revisit rule
 - `mode DELTA` (default after the first run): P1 extracts only features changed in `git diff <commit>..HEAD`, plus any ticket still `HOLD`, `STUCK` or `K`. New IDs continue from `last_ticket_id`.
