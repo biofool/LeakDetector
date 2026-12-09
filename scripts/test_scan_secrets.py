@@ -58,6 +58,13 @@ def test_aws_doc_specimen_key_is_skipped():
     assert not flagged("AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n")
 
 
+def test_base64_png_specimen_is_not_a_facebook_token():
+    # Regression: the canonical 1px PNG base64 contains the letters "EAA" inside
+    # a longer base64 word; that substring is not a Facebook token.
+    png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    assert not flagged(f"const PNG = '{png_b64}'\n")
+
+
 def main() -> int:
     tests = [(n, f) for n, f in sorted(globals().items())
              if n.startswith("test_") and callable(f)]
