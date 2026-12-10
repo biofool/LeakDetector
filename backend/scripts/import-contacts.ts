@@ -9,6 +9,7 @@
 // absent from the DB are reported and skipped. Idempotent.
 import { readFileSync } from 'node:fs';
 import type pg from 'pg';
+import { z } from 'zod';
 import { pool } from '../src/db.js';
 
 const file = process.argv[2] ?? 'data/council-contacts.json';
@@ -26,10 +27,46 @@ export interface CouncilContact {
 
 type Queryable = Pick<pg.Pool | pg.PoolClient, 'query'>;
 
+const EMAIL = z.string().email().max(320);
+
+function assertEmailList(value: unknown, label: string): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) throw new Error(`${label} must be an array`);
+  value.forEach((email, i) => {
+    if (!EMAIL.safeParse(email).success) {
+      throw new Error(`${label}[${i}] is not a valid email address`);
+    }
+  });
+}
+
+function validateContacts(contacts: Record<string, CouncilContact>): void {
+  for (const [name, c] of Object.entries(contacts)) {
+    if (name.startsWith('$')) continue;
+    if (!name.trim()) throw new Error('council contact key must not be empty');
+    assertEmailList(c.emails, `${name}.emails`);
+    assertEmailList(c.channel_config?.email_to, `${name}.channel_config.email_to`);
+    if (c.form_url != null) {
+      if (typeof c.form_url !== 'string' || /\s/.test(c.form_url)) {
+        throw new Error(`${name}.form_url must be an absolute http(s) URL`);
+      }
+      let protocol = '';
+      try {
+        protocol = new URL(c.form_url).protocol.toLowerCase();
+      } catch {
+        throw new Error(`${name}.form_url must be an absolute http(s) URL`);
+      }
+      if (protocol !== 'https:' && protocol !== 'http:') {
+        throw new Error(`${name}.form_url must be an absolute http(s) URL`);
+      }
+    }
+  }
+}
+
 export async function applyContacts(
   db: Queryable,
   contacts: Record<string, CouncilContact>,
 ): Promise<{ applied: string[]; missing: string[] }> {
+  validateContacts(contacts);
   const applied: string[] = [];
   const missing: string[] = [];
   for (const [name, c] of Object.entries(contacts)) {

@@ -74,7 +74,7 @@ scp -i "$VM_KEY" $SSHX deploy/remote-setup.sh "$VM:/opt/leakdetector/remote-setu
 echo "== build + (re)start containers on $VM =="
 # Detached: the 1-OCPU box can drop ssh during npm ci / tsc; the log persists.
 ssh -i "$VM_KEY" $SSHX "$VM" \
-  'setsid nohup bash /opt/leakdetector/remote-setup.sh > /opt/leakdetector/deploy.log 2>&1 < /dev/null & echo "remote pid $!"'
+  'rm -f /opt/leakdetector/remote-setup.rc /opt/leakdetector/deploy.log; setsid nohup bash /opt/leakdetector/remote-setup.sh > /opt/leakdetector/deploy.log 2>&1 < /dev/null & echo "remote pid $!"'
 echo "remote build running — tail /opt/leakdetector/deploy.log on the VM"
 echo "  ssh -i $VM_KEY $VM tail -f /opt/leakdetector/deploy.log"
 echo "then verify:"
