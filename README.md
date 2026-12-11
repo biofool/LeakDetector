@@ -121,6 +121,10 @@ The documented target is one Railway project with separate `web`, `api`, `worker
 
 `backend/Dockerfile` can build the API image. The same image can run migrations or the worker with a command override.
 
+## Staging deployment
+
+`bash scripts/deploy.sh staging` deploys the staging branch to `https://leakdetector.peec.biz/` and an isolated set of Docker containers on the interim OCI VM. See [`docs/STAGING.md`](docs/STAGING.md). Production remains `bash scripts/deploy.sh` at `https://peec.biz/LeakDetector/`.
+
 ## Important caveats
 
 - Railway has no New Zealand region. Reporter contact details are personal information. Confirm offshore storage and Privacy Act 2020 obligations before launch.

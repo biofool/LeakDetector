@@ -1,23 +1,31 @@
 <?php
-// api-proxy.php — forwards /LeakDetector/{api,uploads}/* to the LeakDetector
-// API on the origin VM. peec.biz is PHP-only shared hosting; this proxy keeps
-// a single public URL (https://peec.biz/LeakDetector/...) so no CORS and no
-// extra TLS cert is needed. Pattern follows coach-proxy.php (issue: deploy).
+// api-proxy.php — forwards the deployment prefix's {api,uploads}/* to the
+// LeakDetector API on the origin VM. Production uses /LeakDetector on
+// peec.biz; staging uses the leakdetector.peec.biz docroot. The PHP proxy keeps
+// a single public URL so no CORS and no extra browser-facing cert is needed.
 //
 // Overrides are written into leak-proxy.local.php next to this file by
 // scripts/deploy.sh (from the deploy caller's env):
 //   <?php $leak_api_origin = 'https://192-9-226-218.sslip.io';
+//         $leak_base_path = '/LeakDetector'; // '' on the staging subdomain
 //         $leak_proxy_secret = '...'; // == PROXY_SHARED_SECRET on the VM
 $leak_api_origin = 'https://192-9-226-218.sslip.io';
+$leak_base_path = '/LeakDetector';
 $local = __DIR__ . '/leak-proxy.local.php';
 if (file_exists($local)) require $local;
 
 $uri = $_SERVER['REQUEST_URI'];
-$rest = preg_replace('#^/LeakDetector/#', '', $uri);
-if ($rest === $uri) { http_response_code(404); exit; } // not our prefix
+$base = rtrim($leak_base_path, '/');
+if ($base === '') {
+    $rest = ltrim($uri, '/');
+} elseif (str_starts_with($uri, $base . '/')) {
+    $rest = substr($uri, strlen($base) + 1);
+} else {
+    http_response_code(404); exit; // not our prefix
+}
 
-// /LeakDetector/api/<x> → /api/v1/<x>; /LeakDetector/api/v1/<x> passes through;
-// /LeakDetector/uploads/<x> → /uploads/<x>
+// <base>/api/<x> → /api/v1/<x>; <base>/api/v1/<x> passes through;
+// <base>/uploads/<x> → /uploads/<x>
 if (str_starts_with($rest, 'api/v1/'))     $path = '/' . $rest;
 elseif (str_starts_with($rest, 'api/'))   $path = '/api/v1/' . substr($rest, 4);
 else                                      $path = '/' . $rest;

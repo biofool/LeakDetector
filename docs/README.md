@@ -8,6 +8,7 @@ Read these in order if you are new to the project.
 | 2 | [`spec.md`](spec.md) | The **target design**: architecture, PostGIS data model, API, SLA rules, duplicate detection. §6 is the build guide for Windsurf SWE‑2 (`/backend` + `/frontend` monorepo, milestones M1–M11). |
 | 3 | [`decisions.md`](decisions.md) | Every place `spec.md` **deviates from or adds to** the brief, and why. |
 | 4 | [`spec-vs-mvp.md`](spec-vs-mvp.md) | How the **code in this repo today** (FastAPI + SQLite MVP) differs from `spec.md`, plus open decisions. |
+| 5 | [`STAGING.md`](STAGING.md) | Current peec.biz + OCI staging deploy targets, safety boundaries, and verification. |
 
 ## How these fit together
 

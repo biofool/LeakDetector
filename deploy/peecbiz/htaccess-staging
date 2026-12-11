@@ -1,0 +1,22 @@
+# .htaccess for public_html/leakdetector.peec.biz/ on peec.biz
+# Staging uses the project subdomain root; production uses /LeakDetector/.
+RewriteEngine on
+RewriteBase /
+
+RewriteRule ^api/(.*)$     api-proxy.php [L,QSA]
+RewriteRule ^uploads/(.*)$ api-proxy.php [L,QSA]
+
+RewriteRule ^r/([0-9]+)/?$       report.php?id=$1 [L,QSA]
+RewriteRule ^reports/([0-9]+)/?$ report.php?id=$1 [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org https://basemaps.linz.govt.nz; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  Header always set X-Content-Type-Options nosniff
+  Header always set X-Frame-Options DENY
+  Header always set Referrer-Policy strict-origin-when-cross-origin
+  Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>
