@@ -152,6 +152,9 @@ fi
 echo "== push frontend to peec.biz =="
 ssh -i "$PEEC_KEY" "${SSHX[@]}" "$PEEC" "mkdir -p '$PEEC_DIR'"
 rsync -avz --delete --chmod=D755,F644 -e "ssh -i $PEEC_KEY $SSHX_STR" "$DIST/" "$PEEC:$PEEC_DIR"
+# leak-proxy.local.php contains the proxy shared secret. PHP runs as the
+# deploy user on peec.biz, so group/other read is unnecessary.
+ssh -i "$PEEC_KEY" "${SSHX[@]}" "$PEEC" "chmod 600 '$PEEC_DIR/leak-proxy.local.php'"
 
 smoke_curl() {
   local label="$1" url="$2" rc ip
