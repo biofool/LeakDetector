@@ -153,6 +153,26 @@ echo "== push frontend to peec.biz =="
 ssh -i "$PEEC_KEY" "${SSHX[@]}" "$PEEC" "mkdir -p '$PEEC_DIR'"
 rsync -avz --delete --chmod=D755,F644 -e "ssh -i $PEEC_KEY $SSHX_STR" "$DIST/" "$PEEC:$PEEC_DIR"
 
-curl -sf "$API_SMOKE_URL" -o /dev/null && echo "api via proxy: ok"
-curl -sf "$SPA_URL" -o /dev/null && echo "spa: ok"
+smoke_curl() {
+  local label="$1" url="$2" rc ip
+  if curl -sf "$url" -o /dev/null; then
+    echo "$label: ok"
+    return 0
+  else
+    rc=$?
+  fi
+  # Home-router DNS can cache the subdomain NXDOMAIN after cPanel creates it.
+  # Retry only resolution failures against the parent domain's peec.biz host IP.
+  if [ "$MODE" = staging ] && [ "$rc" -eq 6 ]; then
+    ip=$(dig +short peec.biz A | sed -n '1p')
+    if [ -n "$ip" ] && curl -sf --resolve "leakdetector.peec.biz:443:$ip" "$url" -o /dev/null; then
+      echo "$label: ok (local DNS cache bypassed)"
+      return 0
+    fi
+  fi
+  return "$rc"
+}
+
+smoke_curl "api via proxy" "$API_SMOKE_URL"
+smoke_curl "spa" "$SPA_URL"
 echo "deploy done ($MODE)"

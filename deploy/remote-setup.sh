@@ -110,8 +110,17 @@ for _ in $(seq 1 90); do
 done
 [ "$ready" = 1 ] || { echo "$DB never became ready" >&2; exit 1; }
 
-docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
-  "$IMAGE" node dist/src/migrate.js
+# A first-boot PostGIS container accepts connections during initdb, then
+# restarts before its final listener. Retry the migration across that gap.
+for attempt in 1 2 3 4 5; do
+  if docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
+    "$IMAGE" node dist/src/migrate.js; then
+    break
+  fi
+  [ "$attempt" -lt 5 ] || exit 1
+  echo "migrate attempt $attempt failed; retrying after db startup" >&2
+  sleep 3
+done
 # The seed only creates demo rows with SEED_DEMO=1 (unset here), so neither
 # environment creates the demo zone or the default-password login (#31).
 docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
