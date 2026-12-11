@@ -97,7 +97,7 @@ fi
 
 echo "== push backend to $VM =="
 ssh -i "$VM_KEY" "${SSHX[@]}" "$VM" "sudo -n mkdir -p '$BACKEND_DIR' && sudo -n chown -R \$USER:\$USER /opt/leakdetector"
-rsync -az --delete --exclude node_modules --exclude dist --exclude data \
+rsync -az --delete --exclude node_modules --exclude dist \
   -e "ssh -i $VM_KEY $SSHX_STR" backend/ "$VM:$BACKEND_DIR/"
 scp -i "$VM_KEY" "${SSHX[@]}" deploy/remote-setup.sh "$VM:$SETUP_SCRIPT"
 

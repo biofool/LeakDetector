@@ -116,6 +116,12 @@ docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
 # environment creates the demo zone or the default-password login (#31).
 docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
   "$IMAGE" node dist/scripts/seed.js
+# Zones and the contact registry are versioned reference data. Both imports
+# are idempotent; staging starts empty, so they are part of every deploy.
+docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
+  "$IMAGE" node dist/scripts/import-zones.js
+docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
+  "$IMAGE" node dist/scripts/import-contacts.js
 
 docker rm -f "$API" "$WORKER" 2>/dev/null || true
 if [ "$MODE" = staging ]; then
