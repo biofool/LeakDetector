@@ -33,6 +33,7 @@ port 443 and is the only public path. Production stays on port 8002 and uses the
   recipient, so report workers cannot send real council or corpus email by
   default.
 - The demo council and default-password login are not seeded.
+- Real council boundaries and the public contact registry import on every deploy.
 
 ## One-time host setup
 
