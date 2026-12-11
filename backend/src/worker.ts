@@ -4,7 +4,8 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { emailConfigured, queue, send } from './services/outbox.js';
 import { sendSms, smsBody } from './services/submission.js';
-import { toRef } from './util/ref.js';
+import { toRef, trackingUrl } from './util/ref.js';
+import { OPEN_STATUSES_SQL } from './types.js';
 
 const TEMPLATES: Record<string, (p: Record<string, unknown>) => { subject: string; text: string }> = {
   new_report: (p) => ({
@@ -29,7 +30,7 @@ const TEMPLATES: Record<string, (p: Record<string, unknown>) => { subject: strin
   }),
   reporter_private: (p) => ({
     subject: `${p.ref} is on private property`,
-    text: `${p.ref} was checked and the leak is on the owner’s side — please contact the owner or a plumber.`,
+    text: `${p.ref} was checked and the leak is on the owner’s side — please contact the owner or a plumber.${p.parent_ref ? ` (It was a duplicate of ${p.parent_ref}.)` : ''}`,
   }),
   // Volunteer heads-up (#37) — one email per report per zone volunteer.
   volunteer_new_report: (p) => ({
@@ -84,22 +85,20 @@ async function drainOutbox(): Promise<void> {
     );
     let deferred = 0;
     for (const row of rows) {
+      const failPermanently = (err: string) => client.query(
+        `UPDATE notification_outbox SET status = 'failed', last_error = $1 WHERE id = $2`,
+        [err, row.id],
+      );
       // Unknown template is a permanent failure — mark failed, never defer.
       if (!TEMPLATES[row.template]) {
-        await client.query(
-          `UPDATE notification_outbox SET status = 'failed', last_error = $1 WHERE id = $2`,
-          [`unknown template ${row.template}`, row.id],
-        );
+        await failPermanently(`unknown template ${row.template}`);
         console.error(`[worker] outbox ${row.id} failed permanently: unknown template ${row.template}`);
         continue;
       }
       // Channel adapters (#35): 'email' → Postmark, 'sms' → SMS gateway.
       // Anything else is a permanent failure — never silently dropped.
       if (row.channel !== 'email' && row.channel !== 'sms') {
-        await client.query(
-          `UPDATE notification_outbox SET status = 'failed', last_error = $1 WHERE id = $2`,
-          [`unsupported channel ${row.channel}`, row.id],
-        );
+        await failPermanently(`unsupported channel ${row.channel}`);
         console.warn(`[worker] outbox ${row.id} failed permanently: unsupported channel ${row.channel}`);
         continue;
       }
@@ -115,15 +114,15 @@ async function drainOutbox(): Promise<void> {
         continue;
       }
       const msg = TEMPLATES[row.template](row.payload ?? {});
-      // Only the authority alert may Cc the reporter (#24); never any other
-      // template, even if a payload carries `cc` (#44).
-      const cc = row.template === 'new_report' && typeof row.payload?.cc === 'string'
-        ? row.payload.cc : undefined;
+      // Never honour a payload `cc`: the reporter contact is unverified, so
+      // any CC on an authority alert would expose the council's private duty
+      // mailbox and enable abuse mail to arbitrary addresses (adversarial
+      // review 2026-11-29, tickets/001). Reporters get reporter_receipt only.
       try {
         if (row.channel === 'sms') {
           await sendSms(row.recipient, msg.text);
         } else {
-          await send(row.recipient, msg.subject, msg.text, cc);
+          await send(row.recipient, msg.subject, msg.text);
         }
         await client.query(
           `UPDATE notification_outbox SET status = 'sent', sent_at = now() WHERE id = $1`,
@@ -172,7 +171,7 @@ async function slaSweep(): Promise<void> {
               CASE WHEN r.sla_due_at < now() THEN 'sla_breached' ELSE 'sla_due_soon' END AS tpl
        FROM reports r
        JOIN council_zones z ON z.id = r.council_zone_id
-       WHERE r.status IN ('received','investigating','contractor_assigned')
+       WHERE r.status IN ${OPEN_STATUSES_SQL}
          AND r.is_duplicate_of IS NULL
          AND ( r.sla_due_at < now()
                OR r.sla_due_at - now() <= LEAST(interval '2 hours', (r.sla_due_at - r.created_at) * 0.25) )`,
@@ -181,7 +180,7 @@ async function slaSweep(): Promise<void> {
       const payload = {
         ref: toRef(r.id), category: r.category, severity: r.severity,
         zone: r.zone_name, sla_due_at: r.sla_due_at,
-        tracking_url: `${config.publicBaseUrl}/r/${r.id}`,
+        tracking_url: trackingUrl(r.id),
       };
       const alertEmails = (r.alert_emails as string[]).length
         ? (r.alert_emails as string[])

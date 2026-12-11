@@ -5,6 +5,8 @@ const API = `${BASE.replace(/\/$/, '')}/api/v1`;
 export type Location = 'footpath' | 'berm' | 'road' | 'water_meter' | 'outside_tap' | 'other_public';
 export type Severity = 'major' | 'minor';
 export type Status = 'received' | 'investigating' | 'contractor_assigned' | 'resolved' | 'closed_private';
+/** Statuses that still need council action (mirror of backend OPEN_STATUSES). */
+export const OPEN_STATUSES: readonly Status[] = ['received', 'investigating', 'contractor_assigned'];
 export type SlaStatus = 'on_track' | 'due_soon' | 'breached' | 'met' | 'missed' | 'n/a';
 
 export interface CouncilContact {
@@ -14,6 +16,8 @@ export interface CouncilContact {
   app: string | null;
   sms_number: string | null;
 }
+
+export interface CouncilZoneRef { id: number; name: string; council: string }
 
 export interface Report {
   id: number;
@@ -26,7 +30,7 @@ export interface Report {
   public_note: string | null;
   lat: number;
   lng: number;
-  council_zone: { id: number; name: string; council: string; contact?: CouncilContact };
+  council_zone: CouncilZoneRef & { contact?: CouncilContact };
   verified: boolean;
   is_duplicate_of: number | null;
   confirmation_count: number;
@@ -61,7 +65,7 @@ export interface CreatedReport {
   id: number;
   ref: string;
   status: Status;
-  council_zone: { id: number; name: string; council: string; contact?: CouncilContact };
+  council_zone: CouncilZoneRef & { contact?: CouncilContact };
   sla_due_at: string;
   tracking_url: string;
   possible_duplicates: { id: number; distance_m: number; status: Status }[];
@@ -172,7 +176,7 @@ export interface VolunteerSignup {
 }
 
 export const signupVolunteer = (body: VolunteerSignup) =>
-  req<{ ok: boolean; council_zone: { id: number; name: string; council: string } }>(
+  req<{ ok: boolean; council_zone: CouncilZoneRef }>(
     '/volunteers', { method: 'POST', body: JSON.stringify(body) });
 
 export interface Volunteer {
@@ -182,18 +186,23 @@ export interface Volunteer {
   help_types: HelpType[];
   note: string | null;
   active: boolean;
-  council_zone: { id: number; name: string; council: string };
+  council_zone: CouncilZoneRef;
   created_at: string;
 }
 
 export const listVolunteers = (token: string) =>
   req<{ results: Volunteer[] }>('/volunteers', {}, token);
 
+// sessionStorage, not localStorage: the SPA shares the peec.biz origin with
+// other apps, and localStorage is readable by every one of them (and
+// persists beyond the session). sessionStorage is per-tab, so a co-tenant
+// app open in another tab cannot read the staff bearer token. The durable
+// fix is a dedicated origin — tickets/002.
 const TOKEN_KEY = 'ld_staff_token';
 export const session = {
   get(): StaffSession | null {
-    try { return JSON.parse(localStorage.getItem(TOKEN_KEY) ?? 'null'); } catch { return null; }
+    try { return JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null'); } catch { return null; }
   },
-  set(s: StaffSession) { localStorage.setItem(TOKEN_KEY, JSON.stringify(s)); },
-  clear() { localStorage.removeItem(TOKEN_KEY); },
+  set(s: StaffSession) { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(s)); },
+  clear() { sessionStorage.removeItem(TOKEN_KEY); },
 };

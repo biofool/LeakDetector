@@ -6,6 +6,22 @@ import { slaStatus } from '../services/sla.js';
 import { photoUrl } from '../services/photos.js';
 import type { ReportRow, PhotoRow } from '../types.js';
 
+type ContactFields = Pick<ReportRow, 'entity' | 'contact_phone' | 'contact_form_url' | 'contact_app' | 'submission_channel' | 'channel_config'>;
+
+/** Public council contact channels for a report or zone row [#34]. */
+export function councilContact(row: ContactFields) {
+  return {
+    entity: row.entity ?? null,
+    phone: row.contact_phone ?? null,
+    form_url: row.contact_form_url ?? null,
+    app: row.contact_app ?? null,
+    // Public SMS intake (e.g. Watercare 3130) — shown as a text-it-in
+    // action on the tracking page [#35].
+    sms_number: row.submission_channel === 'sms'
+      ? (row.channel_config?.sms_number ?? null) : null,
+  };
+}
+
 export function toReport(row: ReportRow & { lat: number; lng: number }, photos: PhotoRow[], staff: boolean, history: { from_status: string | null; to_status: string; changed_at: string }[] = []) {
   const visible = staff ? photos : photos.filter((p) => !p.is_hidden);
   const report: Record<string, unknown> = {
@@ -23,16 +39,7 @@ export function toReport(row: ReportRow & { lat: number; lng: number }, photos: 
       id: row.council_zone_id,
       name: row.zone_name,
       council: row.council_name,
-      contact: {
-        entity: row.entity ?? null,
-        phone: row.contact_phone ?? null,
-        form_url: row.contact_form_url ?? null,
-        app: row.contact_app ?? null,
-        // Public SMS intake (e.g. Watercare 3130) — shown as a text-it-in
-        // action on the tracking page [#35].
-        sms_number: row.submission_channel === 'sms'
-          ? (row.channel_config?.sms_number ?? null) : null,
-      },
+      contact: councilContact(row),
     },
     verified: row.verified,
     is_duplicate_of: row.is_duplicate_of == null ? null : Number(row.is_duplicate_of),

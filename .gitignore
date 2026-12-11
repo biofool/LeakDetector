@@ -92,3 +92,5 @@ backend/data/zones/raw/
 logs/
 test-results/
 playwright-report/
+.devin/orchestrator/phase1-prefilter.txt
+.agent-work/

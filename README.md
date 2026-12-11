@@ -47,10 +47,10 @@ This starts PostGIS on port `5433` and MinIO on ports `9000` and `9001`. MinIO p
 4. Apply migrations and load development data.
 
 ```bash
-cd backend && npm run migrate && npm run seed
+cd backend && npm run migrate && SEED_DEMO=1 npm run seed
 ```
 
-The seed creates a demonstration council, zone, and staff account. Use the seed credentials only in local development.
+The seed creates a demonstration council, zone, and staff account only when `SEED_DEMO=1` is set. Use the seed credentials only in local development.
 
 5. Start the API, worker, and frontend in three terminals.
 
@@ -86,7 +86,7 @@ Run commands from the listed package directory.
 | `backend/` | `npm run dev` | Run the API with file watching |
 | `backend/` | `npm run worker` | Send queued notifications and check deadlines |
 | `backend/` | `npm run migrate` | Apply SQL migrations |
-| `backend/` | `npm run seed` | Load demonstration data |
+| `backend/` | `SEED_DEMO=1 npm run seed` | Load demonstration data |
 | `backend/` | `npm run zones` | Import New Zealand territorial authority boundaries |
 | `backend/` | `npm run contacts` | Import council contact data |
 | `backend/` | `npm run build` | Compile TypeScript into `dist/` |
@@ -120,6 +120,10 @@ The documented target is one Railway project with separate `web`, `api`, `worker
 - Store all secrets in the deployment platform. Do not put secrets in repository files.
 
 `backend/Dockerfile` can build the API image. The same image can run migrations or the worker with a command override.
+
+## Staging deployment
+
+`bash scripts/deploy.sh staging` deploys the staging branch to `https://leakdetector.peec.biz/` and an isolated set of Docker containers on the interim OCI VM. See [`docs/STAGING.md`](docs/STAGING.md). Production remains `bash scripts/deploy.sh` at `https://peec.biz/LeakDetector/`.
 
 ## Important caveats
 

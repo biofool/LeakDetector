@@ -34,13 +34,6 @@ JSONC_FILES = {
 }
 
 
-def _repo_root(file: Path) -> Path | None:
-    for cand in (file.parent, *file.parents):
-        if (cand / ".git").exists():
-            return cand
-    return None
-
-
 def _py_check(file: Path) -> list[str]:
     try:
         compile(file.read_bytes(), str(file), "exec")
@@ -52,20 +45,10 @@ def _py_check(file: Path) -> list[str]:
 
 
 def _ruff(file: Path) -> list[str]:
-    # Prefer a repo venv ruff over whatever is on PATH, but never walk above
-    # the file's git root — a planted .venv in an ancestor dir would otherwise
-    # execute attacker code on every edit. shortcut: a venv planted inside a
-    # hostile repo itself still runs; treat working in untrusted clones as
-    # trusted-context only.
-    root = _repo_root(file)
-    if root is not None:
-        for cand in (file.parent, *file.parents):
-            for rel in (".venv/bin/ruff", "backend/.venv/bin/ruff", "venv/bin/ruff"):
-                p = cand / rel
-                if p.is_file():
-                    return _run([str(p), "check", "--output-format=concise", str(file)])
-            if cand == root:
-                break
+    # Only the ruff on PATH is ever executed. A repo-local .venv/bin/ruff is
+    # repo-controlled content: a hostile clone could plant a binary there and
+    # get code execution on every edit (adversarial review 2026-11-29,
+    # tickets/005). Falling back to py_compile still catches syntax errors.
     if shutil.which("ruff"):
         return _run(["ruff", "check", "--output-format=concise", str(file)])
     return _py_check(file)

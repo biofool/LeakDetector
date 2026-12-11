@@ -3,6 +3,8 @@ export const LOCATIONS = ['footpath', 'berm', 'road', 'water_meter', 'outside_ta
 export const SEVERITIES = ['major', 'minor'] as const;
 export const STATUSES = ['received', 'investigating', 'contractor_assigned', 'resolved', 'closed_private'] as const;
 export const OPEN_STATUSES = ['received', 'investigating', 'contractor_assigned'] as const;
+/** SQL list literal for `status IN …`: ('received','investigating','contractor_assigned'). */
+export const OPEN_STATUSES_SQL = `('${OPEN_STATUSES.join("','")}')`;
 
 export type Location = (typeof LOCATIONS)[number];
 export type Severity = (typeof SEVERITIES)[number];

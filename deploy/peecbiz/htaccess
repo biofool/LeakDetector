@@ -15,3 +15,13 @@ RewriteRule ^reports/([0-9]+)/?$ report.php?id=$1 [L,QSA]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [L]
+
+# Security headers (tickets/002) — the SPA shares the peec.biz origin with
+# other apps, so lock down what injected content can do. connect-src 'self'
+# is sufficient: the API is proxied same-origin via api-proxy.php.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org https://basemaps.linz.govt.nz; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  Header always set X-Content-Type-Options nosniff
+  Header always set X-Frame-Options DENY
+  Header always set Referrer-Policy strict-origin-when-cross-origin
+</IfModule>

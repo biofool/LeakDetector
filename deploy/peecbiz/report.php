@@ -1,15 +1,16 @@
 <?php
-// report.php — server-rendered public report page. .htaccess routes
-// /LeakDetector/r/{id} and /LeakDetector/reports/{id} here, so the tracking
-// page is readable without JavaScript (the React SPA is a client-rendered
-// shell). Data comes from the same backend upstream as api-proxy.php.
+// report.php — server-rendered public report page. .htaccess routes the
+// deployment prefix's r/{id} and reports/{id} here, so the tracking page is
+// readable without JavaScript (the React SPA is a client-rendered shell).
+// Data comes from the same backend upstream as api-proxy.php.
 // No JavaScript is used on this page at all.
 
 $leak_api_origin = 'https://192-9-226-218.sslip.io';
+$leak_base_path = '/LeakDetector';
 $local = __DIR__ . '/leak-proxy.local.php';
 if (file_exists($local)) require $local;
 
-$BASE = '/LeakDetector';
+$BASE = rtrim($leak_base_path, '/');
 $id = (int)($_GET['id'] ?? 0);
 $confirmed = $_GET['confirmed'] ?? null;
 $OPEN = ['received', 'investigating', 'contractor_assigned'];
