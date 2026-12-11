@@ -41,7 +41,7 @@ if (!empty($leak_proxy_secret)) {
     $headers[] = 'X-LD-Proxy-Secret: ' . $leak_proxy_secret;
     $headers[] = 'X-LD-Client-Ip: ' . ($_SERVER['REMOTE_ADDR'] ?? '');
 }
-foreach (['HTTP_AUTHORIZATION' => 'Authorization', 'HTTP_ACCEPT' => 'Accept'] as $s => $h) {
+foreach (['HTTP_AUTHORIZATION' => 'Authorization', 'HTTP_ACCEPT' => 'Accept', 'HTTP_ORIGIN' => 'Origin'] as $s => $h) {
     if (!empty($_SERVER[$s])) $headers[] = "$h: {$_SERVER[$s]}";
 }
 // multipart: PHP consumed php://input; rebuild via CURLFile and let curl set
