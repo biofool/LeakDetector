@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildPlan,
+  mergeCouncilNames,
   CloudManagementReporter,
   enrichCouncilContacts,
   extractReviewCandidate,
@@ -42,6 +43,13 @@ describe('firecrawl council-contact enrichment', () => {
       estimated_firecrawl_credits: 3,
       conservative_budget_cost_usd: 0.015,
     });
+  });
+
+  it('adds absent territorial authorities as empty review candidates', () => {
+    const merged = mergeCouncilNames(contacts, ['Far North District', 'Wellington City']);
+    expect(Object.keys(merged)).toEqual(['Far North District', 'Wellington City']);
+    const plan = buildPlan(merged, 1);
+    expect(plan.map((row) => row.field)).toEqual(['form_url', 'phone', 'emails']);
   });
 
   it('recognizes official council and water-entity pages, not unofficial pages', () => {

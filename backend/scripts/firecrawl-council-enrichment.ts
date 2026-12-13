@@ -186,6 +186,22 @@ function queryFor(council: string, entry: ContactEntry, field: MissingField): st
   return `${who} water leak contact email New Zealand`;
 }
 
+export function mergeCouncilNames(contacts: Record<string, ContactEntry>, councilNames: string[]): Record<string, ContactEntry> {
+  const merged: Record<string, ContactEntry> = {};
+  for (const name of councilNames) merged[name] = contacts[name] ?? {};
+  for (const [name, entry] of Object.entries(contacts)) {
+    if (!name.startsWith('$') && !(name in merged)) merged[name] = entry;
+  }
+  return merged;
+}
+
+export function loadCouncilNames(path: string): string[] {
+  const geojson = JSON.parse(readFileSync(path, 'utf8')) as { features?: { properties?: { name?: unknown } }[] };
+  const names = (geojson.features ?? []).map((feature) => feature.properties?.name).filter((name): name is string => typeof name === 'string' && Boolean(name.trim()));
+  if (!names.length) throw new Error(`No territorial-authority names found in ${path}`);
+  return unique(names.map((name) => name.trim()));
+}
+
 export function buildPlan(contacts: Record<string, ContactEntry>, limit: number, offset = 0): PlannedQuery[] {
   return Object.entries(contacts)
     .filter(([name]) => !name.startsWith('$'))
@@ -387,7 +403,9 @@ async function main(): Promise<void> {
   const input = args.get('input') ?? 'data/council-contacts.json';
   const out = args.get('out') ?? `data/audit/firecrawl-council-enrichment-${new Date().toISOString().replaceAll(':', '').slice(0, 15)}.json`;
   const usdPerCredit = Number(process.env.FIRECRAWL_BUDGET_USD_PER_CREDIT ?? DEFAULT_USD_PER_CREDIT);
-  const contacts = JSON.parse(readFileSync(input, 'utf8')) as Record<string, ContactEntry>;
+  const registry = JSON.parse(readFileSync(input, 'utf8')) as Record<string, ContactEntry>;
+  const councilNames = loadCouncilNames(args.get('councils') ?? 'data/zones/ta-2026-clipped.geojson');
+  const contacts = mergeCouncilNames(registry, councilNames);
   const plan = buildPlan(contacts, limit, offset);
   const estimate = planEstimate(plan, usdPerCredit);
   if (args.has('dry-run')) {
