@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "title": "Community noticeboard example",
+      "url": "https://community.example.nz/wellington-water-leak",
+      "description": "Unofficial discussion"
+    },
+    {
+      "title": "Report a water problem",
+      "url": "https://wellingtonwater.co.nz/report-a-problem/",
+      "description": "Report leaks and water faults"
+    }
+  ],
+  "credits": 2
+}

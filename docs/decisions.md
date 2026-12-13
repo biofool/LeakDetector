@@ -317,3 +317,12 @@ Adversarial review findings, all fixed in one pass:
 - **Receive path (Cloudflare Email Routing):** `leakreports@aikifield.com` →
   forward `kenneth@magicsolutions.biz` — requires destination verification;
   until then the zone catch-all sends it to `kronsensei@gmail.com`.
+
+<a id="d-28"></a>
+## D-28 — Firecrawl council-contact enrichment pilot (#72)
+
+- **Boundary:** `backend/scripts/firecrawl-council-enrichment.ts` is read-only research tooling. It writes review candidates to audit JSON only — never the database, never `backend/data/council-contacts.json`, and never outbound mail.
+- **Council universe:** Stats NZ TA 2026 names from `backend/data/zones/ta-2026-clipped.geojson` define the councils to research. Rows absent from the contact registry count as missing `form_url`, `phone`, and `emails`; partially populated registry rows count only their missing fields.
+- **Cost control:** live runs fail fast without `FIRECRAWL_API_KEY`. Before billable calls they declare CloudManagement intent using Firecrawl credit accounting (2 credits per search, 1 credit per scraped page) and the conservative budget conversion `FIRECRAWL_BUDGET_USD_PER_CREDIT` (default 0.005, budget control rather than invoice cost). Final actual calls/credits are reported back. `--dry-run` prints exact queries and worst-case credits without network or key.
+- **Evidence model:** each field query selects the first official-looking council/water-entity result, scrapes only that page, and records source URL, retrieval time, evidence lines, confidence, and an official-page heuristic. Fixture tests cover extraction and reporting; tests make no network calls.
+- **Alexandria:** not used — the available government index is US-focused and no NZ council/local-government/water provider was found. Ordinary Firecrawl search plus targeted scrape remains the pilot path.
