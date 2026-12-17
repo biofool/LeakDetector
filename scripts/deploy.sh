@@ -29,7 +29,7 @@ else
 fi
 PEEC="peecbiz@peec.biz"
 VM="ubuntu@192.9.226.218"
-SSHX=(-o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o LogLevel=ERROR)
+SSHX=(-o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR)
 SSHX_STR="${SSHX[*]}"
 
 if [ "$MODE" = staging ]; then
