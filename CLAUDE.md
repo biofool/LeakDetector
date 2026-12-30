@@ -116,7 +116,7 @@ edit one, edit both.
   emails them daily to `pipeline_report_email` and restarts stale
   reporter VMs via `keepalive:` config (issue #86). See `AGENTS.md` for
   the full section and
-  `~/projects/CloudManagement/docs/per-repo-api-specs.md` for per-repo specs.
+  `~/projects/kkron/CloudManagement/docs/per-repo-api-specs.md` for per-repo specs.
 - **JEV bounded decisions.** `typesafe/jev-1.13` via OpenRouter Decisions is
   available for bounded classification/scoring/routing/verification, not
   generation. New uses start off/shadow-only with existing fallbacks and a
