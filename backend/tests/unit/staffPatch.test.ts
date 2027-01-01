@@ -14,10 +14,10 @@ const client = {
   query: jest.fn(async (text: string, params?: unknown[]) => {
     clientQueries.push({ text, params: params ?? [] });
     if (text.startsWith('UPDATE reports SET') && text.includes('RETURNING id')) {
-      if (text.includes('WHERE is_duplicate_of')) {
-        return { rows: [{ id: 12, reporter_contact: 'dup@example.nz', _from: 'received' }] };
-      }
       return { rows: [{ id: 7 }] };
+    }
+    if (text.includes('SELECT id, reporter_contact, status FROM reports')) {
+      return { rows: [{ id: 12, reporter_contact: 'dup@example.nz', status: 'received' }] };
     }
     if (text.includes('SELECT id FROM reports WHERE id = ANY')) return { rows: [{ id: 7 }, { id: 8 }] };
     if (text.includes('FROM reports r')) return { rows: [report] };
@@ -82,8 +82,14 @@ describe('staff report mutation characterization (RR-LD-009)', () => {
     const history = clientQueries.find((q) => q.text.startsWith('INSERT INTO report_status_history'));
     expect(history?.params).toEqual([7, 'investigating', 'resolved', 'user-id']);
 
-    const cascade = clientQueries.find((q) => q.text.includes('WHERE is_duplicate_of'));
+    const cascade = clientQueries.find((q) => q.text.startsWith('UPDATE reports SET status') && q.text.includes('WHERE id = ANY'));
     expect(cascade?.params?.[0]).toBe('resolved');
+    expect(cascade?.params?.[1]).toEqual([12]);
+    // #77: the duplicate's history row must record its pre-update status,
+    // not resolved -> resolved.
+    const dupHistory = clientQueries.filter((q) => q.text.startsWith('INSERT INTO report_status_history'))
+      .find((q) => q.params?.[0] === 12);
+    expect(dupHistory?.params).toEqual([12, 'received', 'resolved', 'user-id']);
     const items = queueMock.mock.calls.map((c) => c[1]);
     expect(items.find((i) => i.report_id === 7)).toMatchObject({ recipient: 'reporter@example.nz', template: 'reporter_resolved' });
     expect(items.find((i) => i.report_id === 12)).toMatchObject({

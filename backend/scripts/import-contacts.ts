@@ -23,7 +23,12 @@ export interface CouncilContact {
   submission_channel?: 'email' | 'sms' | 'form_automation' | 'vendor_api';
   channel_config?: Record<string, unknown>;
   notes?: string;
+  verified_at?: string;
+  source_url?: string;
 }
+
+/** Contacts older than this warn on import — addresses rot (#78). */
+export const STALE_AFTER_DAYS = 183;
 
 type Queryable = Pick<pg.Pool | pg.PoolClient, 'query'>;
 
@@ -59,7 +64,35 @@ function validateContacts(contacts: Record<string, CouncilContact>): void {
         throw new Error(`${name}.form_url must be an absolute http(s) URL`);
       }
     }
+    if (c.verified_at != null) {
+      if (typeof c.verified_at !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.verified_at)
+          || Number.isNaN(Date.parse(c.verified_at))) {
+        throw new Error(`${name}.verified_at must be an ISO date (YYYY-MM-DD)`);
+      }
+    }
+    if (c.source_url != null) {
+      if (typeof c.source_url !== 'string' || !/^https?:\/\//.test(c.source_url)) {
+        throw new Error(`${name}.source_url must be an absolute http(s) URL`);
+      }
+    }
   }
+}
+
+/** Names of contacts whose verification is missing or older than
+ *  STALE_AFTER_DAYS — import warns so silent mailbox rot is visible (#78). */
+export function staleContacts(
+  contacts: Record<string, CouncilContact>,
+  now: Date = new Date(),
+): string[] {
+  const cutoff = now.getTime() - STALE_AFTER_DAYS * 86_400_000;
+  return Object.entries(contacts)
+    .filter(([name, c]) => {
+      if (name.startsWith('$')) return false;
+      const verified = c.verified_at ? Date.parse(c.verified_at) : Number.NaN;
+      return Number.isNaN(verified) || verified < cutoff;
+    })
+    .map(([name]) => name)
+    .sort();
 }
 
 export async function applyContacts(
@@ -105,6 +138,10 @@ async function main() {
     for (const name of applied) console.log(`  ${name}`);
     console.log(`done — ${applied.length} councils updated`);
     if (missing.length) console.warn(`not in DB (skipped): ${missing.join(', ')}`);
+    const stale = staleContacts(contacts);
+    if (stale.length) {
+      console.warn(`WARNING: contacts never verified or older than ${STALE_AFTER_DAYS} days — re-verify: ${stale.join(', ')}`);
+    }
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
