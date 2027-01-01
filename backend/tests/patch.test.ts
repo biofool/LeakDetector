@@ -219,6 +219,32 @@ describe('status history + confirm rules (D11/D15)', () => {
     expect(ok.status).toBe(200);
   });
 
+  it('records the real previous status when a duplicate closes with its parent (#77)', async () => {
+    const token = await staffToken();
+    const parent = await makeReport();
+    const child = await makeReport();
+    const link = await request(app)
+      .patch(`/api/v1/reports/${child.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ is_duplicate_of: parent.id });
+    expect(link.status).toBe(200);
+
+    const close = await request(app)
+      .patch(`/api/v1/reports/${parent.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ status: 'resolved' });
+    expect(close.status).toBe(200);
+
+    const detail = await request(app).get(`/api/v1/reports/${child.id}`);
+    expect(detail.status).toBe(200);
+    const hist = detail.body.status_history as { from_status: string | null; to_status: string }[];
+    const closure = hist.find((h) => h.to_status === 'resolved');
+    expect(closure).toBeDefined();
+    // Regression: UPDATE ... RETURNING yields NEW values, so from_status
+    // used to be 'resolved' — the audit trail read resolved -> resolved.
+    expect(closure!.from_status).toBe('received');
+  });
+
   it('rejects confirm posts from foreign origins (#55)', async () => {
     const r = await makeReport();
     const csrf = await request(app)

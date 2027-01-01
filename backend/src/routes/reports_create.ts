@@ -68,6 +68,10 @@ router.post(
     // objects stored for a report that fails to insert are removed again
     // (best-effort — removeKeys logs failures).
     const storedKeys: string[] = [];
+    // Once the transaction commits the photos belong to the report — the
+    // catch below must not delete them if a post-commit step (duplicate
+    // lookup, response serialisation) throws.
+    let committed = false;
     try {
       const input = createSchema.parse(req.body);
       const files = (req.files as Express.Multer.File[]) ?? [];
@@ -216,6 +220,7 @@ router.post(
         }
         return { id, ref, tracking_url };
       });
+      committed = true;
 
       const duplicates = await findNearby(input.lat, input.lng, {
         radiusM: 30, accuracyM: input.accuracy_m, excludeId: report.id,
@@ -235,7 +240,9 @@ router.post(
         possible_duplicates: duplicates.map((d) => ({ id: d.id, distance_m: d.distance_m, status: d.status })),
       });
     } catch (e) {
-      await removeKeys(storedKeys); // report insert failed — don't orphan the files
+      if (!committed) {
+        await removeKeys(storedKeys); // report insert failed — don't orphan the files
+      }
       next(e);
     }
   },

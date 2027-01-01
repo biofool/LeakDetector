@@ -42,7 +42,7 @@ if [ "$APPLY" = 1 ] && [[ ! "$TEST_TO" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-
 fi
 
 VM="ubuntu@192.9.226.218"
-SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o BatchMode=yes -o LogLevel=ERROR "$VM")
+SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o LogLevel=ERROR "$VM")
 ENVF=/opt/leakdetector/leakdetector.env
 CF_ACCOUNT_ID=062579a5337db8e60922bca1c0fd922f
 CF_EMAIL_FROM=leaks@aikifield.com
