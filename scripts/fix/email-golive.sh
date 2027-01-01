@@ -43,7 +43,7 @@ fi
 
 # shellcheck source=scripts/lib-host.sh
 source scripts/lib-host.sh
-SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o LogLevel=ERROR "$VM")
+SSH=(ssh -i "${LEAK_SSH_KEY:-$HOME/.ssh/id_ed25519}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o LogLevel=ERROR "$VM")
 ENVF=/opt/leakdetector/leakdetector.env
 CF_ACCOUNT_ID=062579a5337db8e60922bca1c0fd922f
 CF_EMAIL_FROM=leaks@aikifield.com
@@ -150,7 +150,7 @@ if [ "$APPLY" = 1 ]; then
   # Keep in sync with the api/worker `docker run` lines in deploy/remote-setup.sh.
   "${SSH[@]}" 'set -e
     docker rm -f leakdetector-api leakdetector-worker >/dev/null 2>&1 || true
-    docker run -d --name leakdetector-api --network leaknet --restart always -p 8002:8080 --env-file /opt/leakdetector/leakdetector.env -v leakdetector-uploads:/data/uploads leakdetector-api >/dev/null
+    docker run -d --name leakdetector-api --network leaknet --restart always -p 127.0.0.1:8002:8080 --env-file /opt/leakdetector/leakdetector.env -v leakdetector-uploads:/data/uploads leakdetector-api >/dev/null
     docker run -d --name leakdetector-worker --network leaknet --restart always --env-file /opt/leakdetector/leakdetector.env -v leakdetector-uploads:/data/uploads leakdetector-api node dist/src/worker.js >/dev/null
     for i in $(seq 1 20); do curl -sf http://127.0.0.1:8002/healthz >/dev/null && { echo "api healthy"; exit 0; }; sleep 2; done
     echo "api not healthy after 40 s" >&2; exit 1'
