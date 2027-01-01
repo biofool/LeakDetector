@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"TA2026_V1_00_NAME":"Alpha District Council"},"geometry":{"type":"MultiPolygon","coordinates":[[[[-176.8,-44.1],[-176.6,-44.1],[-176.6,-43.9],[-176.8,-43.9],[-176.8,-44.1]]]]}},
+{"type":"Feature","properties":{"TA2026_V1_00_NAME":"Beta City Council"},"geometry":{"type":"MultiPolygon","coordinates":[[[[-176.6,-44.1],[-176.4,-44.1],[-176.4,-43.9],[-176.6,-43.9],[-176.6,-44.1]]]]}}
+]}

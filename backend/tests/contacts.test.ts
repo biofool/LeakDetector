@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { applyContacts } from '../scripts/import-contacts.js';
+import { applyContacts, validateContacts } from '../scripts/import-contacts.js';
 
 const app = createApp();
 afterAll(() => pool.end());
@@ -67,9 +67,21 @@ describe('council contacts', () => {
 
   it('registry file covers only councils present in Stats NZ TA names', () => {
     const contacts = JSON.parse(readFileSync('data/council-contacts.json', 'utf8'));
+    expect(() => validateContacts(contacts)).not.toThrow();
+    const zones = JSON.parse(readFileSync('data/zones/ta-2026-clipped.geojson', 'utf8'));
+    const taNames = new Set(zones.features.map((f: { properties?: { name?: string } }) => f.properties?.name));
+    for (const name of Object.keys(contacts).filter((k) => !k.startsWith('$'))) {
+      expect(taNames.has(name)).toBe(true);
+    }
     const wlg = contacts['Wellington City'];
     expect(wlg.entity).toBe('Tiaki Wai');
-    expect(wlg.emails).toContain('customer@wellingtonwater.co.nz');
+    // #78: the legacy Wellington Water mailbox is retired — Tiaki Wai's
+    // published customer mailbox + report form are the leak channels.
+    expect(wlg.emails).toContain('customer@tiakiwai.co.nz');
+    expect(wlg.verified_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(wlg.source_url).toContain('tiakiwai.co.nz');
+    expect(contacts['Lower Hutt City'].emails).toContain('customer@tiakiwai.co.nz');
+    expect(contacts['Upper Hutt City'].emails).toContain('customer@tiakiwai.co.nz');
     expect(contacts['Auckland'].emails).toContain('faults@water.co.nz');
   });
 });

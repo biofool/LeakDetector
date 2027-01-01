@@ -5,10 +5,11 @@
 // Data comes from the same backend upstream as api-proxy.php.
 // No JavaScript is used on this page at all.
 
-$leak_api_origin = 'https://192-9-226-218.sslip.io';
+$leak_api_origin = '';
 $leak_base_path = '/LeakDetector';
 $local = __DIR__ . '/leak-proxy.local.php';
 if (file_exists($local)) require $local;
+if ($leak_api_origin === '') { http_response_code(503); exit; } // not deployed by deploy.sh
 
 $BASE = rtrim($leak_base_path, '/');
 $id = (int)($_GET['id'] ?? 0);

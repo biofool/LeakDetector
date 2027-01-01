@@ -3,6 +3,27 @@
 
 # CLAUDE.md
 
+## Checkout paths
+
+Sibling checkout references use PROJECTS_ROOT. Set it to the directory
+containing the repositories before using the commands below. The default is
+the projects directory in your home folder. Bash and Git Bash examples use
+$PROJECTS_ROOT. In PowerShell, use $env:PROJECTS_ROOT and Join-Path.
+
+Bash or Git Bash
+
+~~~bash
+export PROJECTS_ROOT="${PROJECTS_ROOT:-$HOME/projects}"
+git -C "$PROJECTS_ROOT/CloudManagement" status -sb
+~~~
+
+PowerShell
+
+~~~powershell
+if (-not $env:PROJECTS_ROOT) { $env:PROJECTS_ROOT = Join-Path $HOME 'projects' }
+git -C (Join-Path $env:PROJECTS_ROOT 'CloudManagement') status -sb
+~~~
+
 This file provides guidance to Claude Code when working in this repository.
 
 ## Project Overview
@@ -116,7 +137,7 @@ edit one, edit both.
   emails them daily to `pipeline_report_email` and restarts stale
   reporter VMs via `keepalive:` config (issue #86). See `AGENTS.md` for
   the full section and
-  `~/projects/CloudManagement/docs/per-repo-api-specs.md` for per-repo specs.
+  `$PROJECTS_ROOT/CloudManagement/docs/per-repo-api-specs.md` for per-repo specs.
 - **JEV bounded decisions.** `typesafe/jev-1.13` via OpenRouter Decisions is
   available for bounded classification/scoring/routing/verification, not
   generation. New uses start off/shadow-only with existing fallbacks and a

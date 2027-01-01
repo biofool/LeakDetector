@@ -5,7 +5,7 @@ set -euo pipefail
 
 BASE="${BASE_URL:-http://127.0.0.1:8080}"
 # PSQL_CMD overrides the DB probe for deployed environments, e.g.:
-#   PSQL_CMD="ssh -i ~/.ssh/id_ed25519 ubuntu@192.9.226.218 docker exec leakdetector-db psql -U postgres -d leakdetector -tAc"
+#   PSQL_CMD="bash scripts/psql-remote.sh"
 PSQL="${PSQL_CMD:-docker exec leakdetector-postgis psql -U postgres -d leakdetector -tAc}"
 OUT="/tmp/leakdetector-e2e"; mkdir -p "$OUT"
 

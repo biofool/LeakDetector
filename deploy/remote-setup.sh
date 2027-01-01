@@ -36,7 +36,7 @@ case "$MODE" in
     HOST_PORT=8003
     PUBLIC_BASE_URL=https://leakdetector.peec.biz
     API_PUBLIC_URL=https://leakdetector.peec.biz
-    STAGING_HOST=leakdetector-staging.192-9-226-218.sslip.io
+    STAGING_HOST="${2:?usage: remote-setup.sh staging <tls-host-name>}"
     DB_SHARED_BUFFERS=32MB
     ;;
   *) echo "unknown mode: $MODE" >&2; exit 2 ;;
@@ -133,16 +133,11 @@ docker run --rm --network "$NETWORK" --env-file "$ENV_FILE" \
   "$IMAGE" node dist/scripts/import-contacts.js
 
 docker rm -f "$API" "$WORKER" 2>/dev/null || true
-if [ "$MODE" = staging ]; then
-  # Staging only needs loopback: nginx terminates TLS and proxies to it.
-  docker run -d --name "$API" --network "$NETWORK" --restart always \
-    -p "127.0.0.1:$HOST_PORT:8080" --env-file "$ENV_FILE" \
-    -v "$UPLOADS:/data/uploads" "$IMAGE" >/dev/null
-else
-  docker run -d --name "$API" --network "$NETWORK" --restart always \
-    -p "$HOST_PORT:8080" --env-file "$ENV_FILE" \
-    -v "$UPLOADS:/data/uploads" "$IMAGE" >/dev/null
-fi
+# Loopback only: nginx terminates TLS and proxies to it. Docker publishes
+# ports ahead of the host INPUT rules, so a bare port would be reachable.
+docker run -d --name "$API" --network "$NETWORK" --restart always \
+  -p "127.0.0.1:$HOST_PORT:8080" --env-file "$ENV_FILE" \
+  -v "$UPLOADS:/data/uploads" "$IMAGE" >/dev/null
 docker run -d --name "$WORKER" --network "$NETWORK" --restart always \
   --env-file "$ENV_FILE" \
   -v "$UPLOADS:/data/uploads" \
@@ -157,16 +152,16 @@ done
 
 if [ "$MODE" = staging ]; then
   if [ ! -f /etc/nginx/sites-available/leakdetector-staging ]; then
-    sudo tee /etc/nginx/sites-available/leakdetector-staging >/dev/null <<'NGINX'
+    sudo tee /etc/nginx/sites-available/leakdetector-staging >/dev/null <<NGINX
 server {
     listen 80;
-    server_name leakdetector-staging.192-9-226-218.sslip.io;
+    server_name $STAGING_HOST;
 
     location / {
         proxy_pass http://127.0.0.1:8003;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-For \$remote_addr;
     }
 }
 NGINX

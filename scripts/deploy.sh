@@ -3,7 +3,7 @@
 #
 #   production frontend → peecbiz@peec.biz:public_html/LeakDetector/
 #   staging frontend    → peecbiz@peec.biz:public_html/leakdetector.peec.biz/
-#   api/worker+PostGIS  → docker on ubuntu@192.9.226.218 (airichardmoon-staging,
+#   api/worker+PostGIS  → docker on the backend VM (airichardmoon-staging,
 #                         interim host until shared-a1 gets A1 capacity)
 #
 # Usage: bash scripts/deploy.sh [production|staging] [dryrun]
@@ -22,14 +22,19 @@ for arg in "$@"; do
 done
 
 PEEC_KEY="$HOME/.ssh/quantumaikido_ed25519"
-if [ -f "$HOME/.ssh/id_ed25519" ]; then
+# LEAK_SSH_KEY overrides — psql-remote.sh uses the same variable. The
+# existence check picks wrong on hosts whose default key the VM rejects.
+if [ -n "${LEAK_SSH_KEY:-}" ]; then
+  VM_KEY="$LEAK_SSH_KEY"
+elif [ -f "$HOME/.ssh/id_ed25519" ]; then
   VM_KEY="$HOME/.ssh/id_ed25519"
 else
   VM_KEY="$HOME/.ssh/quantumaikido_ed25519"
 fi
 PEEC="peecbiz@peec.biz"
-VM="ubuntu@192.9.226.218"
-SSHX=(-o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o LogLevel=ERROR)
+# shellcheck source=scripts/lib-host.sh
+source scripts/lib-host.sh
+SSHX=(-o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR)
 SSHX_STR="${SSHX[*]}"
 
 if [ "$MODE" = staging ]; then
@@ -37,7 +42,7 @@ if [ "$MODE" = staging ]; then
   FRONTEND_BASE="/"
   API_BASE="/"
   PUBLIC_URL="https://leakdetector.peec.biz"
-  API_ORIGIN="https://leakdetector-staging.192-9-226-218.sslip.io"
+  API_ORIGIN="https://leakdetector-staging.$VM_SSLIP"
   PROXY_BASE=""
   BACKEND_DIR="/opt/leakdetector/staging-backend"
   ENV_FILE="/opt/leakdetector/leakdetector-staging.env"
@@ -53,7 +58,7 @@ else
   FRONTEND_BASE="/LeakDetector/"
   API_BASE="/LeakDetector"
   PUBLIC_URL="https://peec.biz/LeakDetector"
-  API_ORIGIN="https://192-9-226-218.sslip.io"
+  API_ORIGIN="https://$VM_SSLIP"
   PROXY_BASE="/LeakDetector"
   BACKEND_DIR="/opt/leakdetector/backend"
   ENV_FILE="/opt/leakdetector/leakdetector.env"
@@ -103,7 +108,7 @@ scp -i "$VM_KEY" "${SSHX[@]}" deploy/remote-setup.sh "$VM:$SETUP_SCRIPT"
 
 echo "== build + restart $MODE containers on $VM =="
 # Detached: the 1-OCPU box can drop ssh during npm ci / tsc; the log persists.
-ssh -i "$VM_KEY" "${SSHX[@]}" "$VM" "rm -f '$SETUP_RC' '$DEPLOY_LOG'; setsid nohup bash '$SETUP_SCRIPT' '$MODE' > '$DEPLOY_LOG' 2>&1 < /dev/null & echo remote-started"
+ssh -i "$VM_KEY" "${SSHX[@]}" "$VM" "rm -f '$SETUP_RC' '$DEPLOY_LOG'; setsid nohup bash '$SETUP_SCRIPT' '$MODE' 'leakdetector-staging.$VM_SSLIP' > '$DEPLOY_LOG' 2>&1 < /dev/null & echo remote-started"
 
 echo "== wait for remote setup =="
 for i in $(seq 1 150); do

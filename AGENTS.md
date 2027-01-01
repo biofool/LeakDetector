@@ -3,6 +3,27 @@
 
 # AGENTS.md — Global Rules for AI Agents
 
+## Checkout paths
+
+Sibling checkout references use PROJECTS_ROOT. Set it to the directory
+containing the repositories before using the commands below. The default is
+the projects directory in your home folder. Bash and Git Bash examples use
+$PROJECTS_ROOT. In PowerShell, use $env:PROJECTS_ROOT and Join-Path.
+
+Bash or Git Bash
+
+~~~bash
+export PROJECTS_ROOT="${PROJECTS_ROOT:-$HOME/projects}"
+git -C "$PROJECTS_ROOT/CloudManagement" status -sb
+~~~
+
+PowerShell
+
+~~~powershell
+if (-not $env:PROJECTS_ROOT) { $env:PROJECTS_ROOT = Join-Path $HOME 'projects' }
+git -C (Join-Path $env:PROJECTS_ROOT 'CloudManagement') status -sb
+~~~
+
 These rules apply to **every** project cloned from this template. They are
 cross-project conventions distilled from the biofool project portfolio.
 Project-specific guidance belongs in `CLAUDE.md` (or a project-specific
@@ -242,8 +263,8 @@ coaching system: `quantumaikido.com` frontend + `AIRichardMoon` backend). If
 this project is part of such a pair, document the sister repo here and the
 coordination rule (e.g. "auth changes MUST update both PRDs and deploy both
 repos together"). Mismatched frontend/backend versions break the flow. See
-`~/projects/quantumaikido.com/web/AGENTS.md` and
-`~/projects/AIRichardMoon/AGENTS.md` for the canonical example.
+`$PROJECTS_ROOT/quantumaikido.com/web/AGENTS.md` and
+`$PROJECTS_ROOT/AIRichardMoon/AGENTS.md` for the canonical example.
 
 ## Dependency vulnerability gating (SCA)
 
@@ -293,7 +314,7 @@ by the scheduled workflow and deploy preflights).
 cloud strategy across all biofool repos. It maintains a unified inventory of
 every cloud project, billing account, service, and job, and defines the
 job-placement policy (where to store data, where to run jobs). See
-`~/projects/CloudManagement/docs/PRD.md` §6 for the policy.
+`$PROJECTS_ROOT/CloudManagement/docs/PRD.md` §6 for the policy.
 
 **Every biofool repo MUST update CloudManagement when it:**
 
@@ -340,8 +361,8 @@ overruns, and can kill the specific job.
 
 **Vendoring:** the client is vendored (copied into the repo) rather than
 pip-installed, since it's stdlib-only. See
-`~/projects/AIRichardMoon/backend/cloud_management_client/` and
-`~/projects/OSenseiDocuments/osensei_archiver/cloud_management_client/` for
+`$PROJECTS_ROOT/AIRichardMoon/backend/cloud_management_client/` and
+`$PROJECTS_ROOT/OSenseiDocuments/osensei_archiver/cloud_management_client/` for
 examples. Keep the vendored copy in sync when the CloudManagement repo
 bumps the version.
 
@@ -374,7 +395,7 @@ daily email to the account's `pipeline_report_email`, and — when the account
 has a `keepalive:` block — restarts the reporter's GCE instance if
 heartbeats go stale (`POST /keepalive-check`, Cloud Scheduler every 15 min).
 Heartbeat posts are best-effort and must never fail the job. See
-`~/projects/CloudManagement/docs/PRD.md` §6.4 (issue #86) and
+`$PROJECTS_ROOT/CloudManagement/docs/PRD.md` §6.4 (issue #86) and
 `biofool/WorldStudioFinder` `src/orchestrator/hub_reporter.py` for the
 reference producer.
 
@@ -392,9 +413,9 @@ Enabled usage is a paid-API integration: use `JEV_API_KEY` or the shared
 `OPENROUTER_API_KEY` from an approved secret store; report CloudManagement
 provider `openrouter`, API `decisions`, model and decision-kind metadata; and
 verify/register current official pricing before enabling calls. See
-`~/projects/CloudManagement/docs/PRD.md` §6.5.
+`$PROJECTS_ROOT/CloudManagement/docs/PRD.md` §6.5.
 
-See `~/projects/CloudManagement/docs/per-repo-api-specs.md` for per-repo
+See `$PROJECTS_ROOT/CloudManagement/docs/per-repo-api-specs.md` for per-repo
 integration specs (exact intent declarations, actual reports, kill
 descriptors, and call sites for every repo).
 

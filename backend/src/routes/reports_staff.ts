@@ -183,16 +183,27 @@ router.patch('/:id(\\d+)', requireStaff, async (req, res, next) => {
       // Cascade the same status to marked duplicates + notify their reporters.
       // Spec assigns this to the worker; doing it in this tx is atomic.
       if (closing) {
-        const { rows: dups } = await client.query(
-          `UPDATE reports SET status = $1, resolved_at = now()
-           WHERE is_duplicate_of = $2 AND status NOT IN ('resolved','closed_private')
-           RETURNING id, reporter_contact, status AS _from`,
-          [patch.status, id],
+        // Read the pre-update status first: UPDATE ... RETURNING yields the
+        // NEW values, so `status AS _from` was always the post-update status
+        // and every duplicate's history row read resolved -> resolved (#77).
+        const { rows: before } = await client.query(
+          `SELECT id, reporter_contact, status FROM reports
+           WHERE is_duplicate_of = $1 AND status NOT IN ('resolved','closed_private')
+           FOR UPDATE`,
+          [id],
         );
+        if (before.length > 0) {
+          await client.query(
+            `UPDATE reports SET status = $1, resolved_at = now()
+             WHERE id = ANY($2::int[])`,
+            [patch.status, before.map((d: { id: number }) => Number(d.id))],
+          );
+        }
+        const dups = before;
         for (const d of dups) {
           await client.query(
             'INSERT INTO report_status_history (report_id, from_status, to_status, changed_by) VALUES ($1, $2, $3, $4)',
-            [Number(d.id), d._from, patch.status, req.user!.id],
+            [Number(d.id), d.status, patch.status, req.user!.id],
           );
           if (d.reporter_contact?.includes('@')) {
             await queue(client, {

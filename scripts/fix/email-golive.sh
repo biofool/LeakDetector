@@ -41,8 +41,9 @@ if [ "$APPLY" = 1 ] && [[ ! "$TEST_TO" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-
   echo "--apply needs --test-to <address you own>" >&2; exit 2
 fi
 
-VM="ubuntu@192.9.226.218"
-SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o BatchMode=yes -o LogLevel=ERROR "$VM")
+# shellcheck source=scripts/lib-host.sh
+source scripts/lib-host.sh
+SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o LogLevel=ERROR "$VM")
 ENVF=/opt/leakdetector/leakdetector.env
 CF_ACCOUNT_ID=062579a5337db8e60922bca1c0fd922f
 CF_EMAIL_FROM=leaks@aikifield.com
@@ -198,7 +199,7 @@ fi
 
 # ---------------------------------------------------------------- summary
 step "summary (public checks)"
-H=$(curl -s -m 15 https://192-9-226-218.sslip.io/healthz || true); echo "healthz: $H"; A[healthz]="$H"
+H=$(curl -s -m 15 "https://$VM_SSLIP/healthz" || true); echo "healthz: $H"; A[healthz]="$H"
 R=$(curl -s -m 15 "$SITE/r/$EXPORT_ID" | grep -c 'Status history' || true); echo "no-JS /r/$EXPORT_ID shows status history: $([ "$R" -gt 0 ] && echo yes || echo NO)"; A[nojs_page]=$R
 O=$(curl -s -m 15 "$SITE/" | grep -o 'og:url" content="[^"]*"' || true); echo "og:url: $O"; A[og_url]="$O"
 C=$(echo "SELECT status||'='||count(*) FROM notification_outbox GROUP BY status ORDER BY 1;" | sql | tr '\n' ' ')
