@@ -6,13 +6,14 @@
 //
 // Overrides are written into leak-proxy.local.php next to this file by
 // scripts/deploy.sh (from the deploy caller's env):
-//   <?php $leak_api_origin = 'https://192-9-226-218.sslip.io';
+//   <?php $leak_api_origin = 'https://<backend host>';
 //         $leak_base_path = '/LeakDetector'; // '' on the staging subdomain
 //         $leak_proxy_secret = '...'; // == PROXY_SHARED_SECRET on the VM
-$leak_api_origin = 'https://192-9-226-218.sslip.io';
+$leak_api_origin = '';
 $leak_base_path = '/LeakDetector';
 $local = __DIR__ . '/leak-proxy.local.php';
 if (file_exists($local)) require $local;
+if ($leak_api_origin === '') { http_response_code(503); exit; } // not deployed by deploy.sh
 
 $uri = $_SERVER['REQUEST_URI'];
 $base = rtrim($leak_base_path, '/');

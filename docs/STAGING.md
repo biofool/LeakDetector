@@ -8,12 +8,16 @@ bash scripts/deploy.sh staging
 
 Use `bash scripts/deploy.sh staging dryrun` for a no-push build and rsync preview.
 
+The scripts read the backend VM address from `LEAK_VM_IP`, or from
+`~/.config/leakdetector/deploy.env` (`LEAK_VM_IP=<IPv4 address>`). It is not
+stored here because this repository is public.
+
 ## Surfaces
 
 | Surface | Target |
 |---|---|
 | `https://leakdetector.peec.biz/` | Static SPA + PHP proxy in `public_html/leakdetector.peec.biz/` on peec.biz |
-| `https://leakdetector-staging.192-9-226-218.sslip.io` | Nginx TLS origin on the interim OCI VM; peec.biz proxies to it |
+| `https://leakdetector-staging.<vm-address-with-dashes>.sslip.io` | Nginx TLS origin on the interim OCI VM; peec.biz proxies to it |
 | Docker | `leakdetector-staging-db`, `leakdetector-staging-api`, `leakdetector-staging-worker` |
 | Data | Independent Docker volumes `leakdetector-staging-pgdata` and `leakdetector-staging-uploads` |
 
@@ -48,7 +52,7 @@ origin with certbot. peec.biz AutoSSL must have a valid certificate for
 ```bash
 curl -sf https://leakdetector.peec.biz/ >/dev/null
 curl -sf https://leakdetector.peec.biz/api/reports >/dev/null
-curl -sf https://leakdetector-staging.192-9-226-218.sslip.io/healthz
+curl -sf https://leakdetector-staging.<vm-address-with-dashes>.sslip.io/healthz
 ```
 
 The deploy command runs the first two checks itself after it waits for the

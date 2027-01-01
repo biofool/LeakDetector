@@ -34,7 +34,8 @@ while [ $# -gt 0 ]; do
 done
 [[ "$MAX_REPORTS" =~ ^[0-9]+$ ]] || { echo "--max-reports must be numeric" >&2; exit 2; }
 
-VM="${LEAK_DB_HOST:-ubuntu@192.9.226.218}"
+# shellcheck source=scripts/lib-host.sh
+source scripts/lib-host.sh
 SSH=(ssh -i "${LEAK_SSH_KEY:-$HOME/.ssh/id_ed25519}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o LogLevel=ERROR "$VM")
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 AUDIT="data/audit/retire-demo-zone-$TS.json"
