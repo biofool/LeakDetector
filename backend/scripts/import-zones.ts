@@ -49,12 +49,15 @@ async function main() {
          ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
         [name],
       );
+      // Zone is named after the council, not 'All areas': one zone covers the
+      // whole council, and the alert templates use zone.name as the place, so
+      // the name must identify the council (#76).
       await client.query(
         `INSERT INTO council_zones (council_id, name, boundary)
-         SELECT $1, 'All areas', ST_SimplifyPreserveTopology(ST_GeomFromGeoJSON($2), $3)
+         SELECT $1, $4, ST_SimplifyPreserveTopology(ST_GeomFromGeoJSON($2), $3)
          ON CONFLICT (council_id, name) DO UPDATE
            SET boundary = ST_SimplifyPreserveTopology(ST_GeomFromGeoJSON($2), $3)`,
-        [council[0].id, JSON.stringify(f.geometry), tolerance],
+        [council[0].id, JSON.stringify(f.geometry), tolerance, name],
       );
       console.log(`  ${name} — ${rows[0].npts} pts`);
       imported++;
