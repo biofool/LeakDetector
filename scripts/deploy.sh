@@ -22,7 +22,11 @@ for arg in "$@"; do
 done
 
 PEEC_KEY="$HOME/.ssh/quantumaikido_ed25519"
-if [ -f "$HOME/.ssh/id_ed25519" ]; then
+# LEAK_SSH_KEY overrides — psql-remote.sh uses the same variable. The
+# existence check picks wrong on hosts whose default key the VM rejects.
+if [ -n "${LEAK_SSH_KEY:-}" ]; then
+  VM_KEY="$LEAK_SSH_KEY"
+elif [ -f "$HOME/.ssh/id_ed25519" ]; then
   VM_KEY="$HOME/.ssh/id_ed25519"
 else
   VM_KEY="$HOME/.ssh/quantumaikido_ed25519"
