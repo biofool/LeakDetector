@@ -44,7 +44,7 @@ function assertEmailList(value: unknown, label: string): void {
   });
 }
 
-function validateContacts(contacts: Record<string, CouncilContact>): void {
+export function validateContacts(contacts: Record<string, CouncilContact>): void {
   for (const [name, c] of Object.entries(contacts)) {
     if (name.startsWith('$')) continue;
     if (!name.trim()) throw new Error('council contact key must not be empty');

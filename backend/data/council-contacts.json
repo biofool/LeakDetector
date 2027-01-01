@@ -113,6 +113,138 @@
   "app": null,
   "notes": "24/7 urgent line. 'Fix it' online form (water leaking category) also available."
  },
+ "Whangarei District": {
+  "entity": null,
+  "emails": [
+   "mailroom@wdc.govt.nz"
+  ],
+  "phone": "09 430 4200 / 0800 932 463",
+  "form_url": "https://www.wdc.govt.nz/Council/Contact-us/Report-it",
+  "app": null,
+  "notes": "Official water-services page lists mailroom@wdc.govt.nz for reporting water leaks, no water, pressure problems, hydrants, fountains and meters. Urgent issues are directed to the 24/7 phone line; email is monitored in business hours. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.wdc.govt.nz/Services/Water-services/Water-Supply"
+ },
+ "New Plymouth District": {
+  "entity": null,
+  "emails": [
+   "enquiries@npdc.govt.nz"
+  ],
+  "phone": "06 759 6060",
+  "form_url": "https://www.npdc.govt.nz/services/report-a-problem/",
+  "app": "Antenno",
+  "notes": "Official leaks-on-public-land page explicitly asks residents to call or email enquiries@npdc.govt.nz with the leak location and size. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.npdc.govt.nz/home-and-property/water-wastewater-and-stormwater/water/water-leaks-maintenance-and-upgrades/leaks-on-public-land/"
+ },
+ "Napier City": {
+  "entity": null,
+  "emails": [
+   "info@napier.govt.nz"
+  ],
+  "phone": "+64 6 835 7579 / 0800 462 7437",
+  "form_url": "https://www.napier.govt.nz/contact-us/fault-repair/",
+  "app": null,
+  "notes": "Official Report It page is the council fault/repair intake and the contact page lists info@napier.govt.nz with 24/7 phone availability. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.napier.govt.nz/contact-us/fault-repair/"
+ },
+ "Hastings District": {
+  "entity": null,
+  "emails": [
+   "customerservice@hdc.govt.nz"
+  ],
+  "phone": "+64 6 871 5000",
+  "form_url": "https://www.hastingsdc.govt.nz/contact-us/fault-repair/",
+  "app": null,
+  "notes": "Official Fix-it page explicitly covers slow water leaks and lists customerservice@hdc.govt.nz. Urgent problems are directed to the 24/7 phone line. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.hastingsdc.govt.nz/contact-us/fault-repair/"
+ },
+ "Invercargill City": {
+  "entity": null,
+  "emails": [
+   "customer.service@icc.govt.nz"
+  ],
+  "phone": "03 211 1777",
+  "form_url": "https://www.icc.govt.nz/contact-us/01-report-an-issue",
+  "app": "Antenno",
+  "notes": "Official leaks page explicitly says to report leaking taps or burst water mains by phone, customer.service@icc.govt.nz, or Antenno. Urgent issues use the 24-hour phone line. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.icc.govt.nz/services/water/leaks"
+ },
+ "Queenstown-Lakes District": {
+  "entity": null,
+  "emails": [
+   "services@qldc.govt.nz"
+  ],
+  "phone": "03 441 0499 (Queenstown) / 03 443 0024 (Wānaka)",
+  "form_url": "https://www.qldc.govt.nz/do-it-online/contact-us-fix-it",
+  "app": "Snap Send Solve",
+  "notes": "Official contact page lists services@qldc.govt.nz for Fix It/service requests. Public-property leaks are described as urgent and phone-first; use email as the non-urgent written channel. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.qldc.govt.nz/do-it-online/contact-us-fix-it"
+ },
+ "Marlborough District": {
+  "entity": null,
+  "emails": [
+   "mdc@marlborough.govt.nz"
+  ],
+  "phone": "03 520 7400",
+  "form_url": "https://www.marlborough.govt.nz/services/customer-contact-forms/fixit-request-form",
+  "app": "Antenno",
+  "notes": "Official water-supplies page says minor water-supply problems can be reported by email to mdc@marlborough.govt.nz; urgent problems use the 24-hour phone line. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.marlborough.govt.nz/services/utilities/water-supplies"
+ },
+ "Timaru District": {
+  "entity": null,
+  "emails": [
+   "enquiry@timdc.govt.nz"
+  ],
+  "phone": "03 687 7200",
+  "form_url": "https://www.timaru.govt.nz/tell-us/fix-it-form",
+  "app": "Snap Send Solve",
+  "notes": "Official water-leaks page explicitly lists emailing enquiry@timdc.govt.nz as one way to report a council-responsibility leak. Urgent attention remains phone-first. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.timaru.govt.nz/services/environment/water/water-leaks"
+ },
+ "Western Bay of Plenty District": {
+  "entity": null,
+  "emails": [
+   "info@westernbay.govt.nz"
+  ],
+  "phone": "0800 926 732 / +64 7 571 8008",
+  "form_url": "https://www.westernbay.govt.nz/council/contact-us/contact-us",
+  "app": "Antenno",
+  "notes": "Official water FAQ directs residents to report water problems through Antenno, phone, online form, or info@westernbay.govt.nz. Phone lines are 24/7; email is presented for non-urgent matters. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.westernbay.govt.nz/your-water-and-networks/water-support-and-faqs"
+ },
+ "Waipa District": {
+  "entity": null,
+  "emails": [
+   "info@waipadc.govt.nz"
+  ],
+  "phone": "0800 924 723 / 07 872 0030",
+  "form_url": null,
+  "app": "Antenno",
+  "notes": "Official contact page lists info@waipadc.govt.nz and 24/7 phone. The water-treatment page directs network faults to the online report or phone, so email is the general customer-service channel rather than a dedicated fault desk. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.waipadc.govt.nz/contact-us/our-contact-details"
+ },
+ "Palmerston North City": {
+  "entity": null,
+  "emails": [
+   "info@pncc.govt.nz"
+  ],
+  "phone": "06 356 8199",
+  "form_url": "https://www.pncc.govt.nz/Contact-us",
+  "app": "Snap Send Solve",
+  "notes": "Official contact page lists info@pncc.govt.nz for service requests and 06 356 8199 for urgent essential-services issues including drinking water. Manual official-page verification, not a Firecrawl candidate.",
+  "verified_at": "2027-01-01",
+  "source_url": "https://www.pncc.govt.nz/Contact-us"
+ },
  "Nelson City": {
   "entity": null,
   "emails": [
