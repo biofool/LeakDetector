@@ -69,7 +69,13 @@ describe('council contacts', () => {
     const contacts = JSON.parse(readFileSync('data/council-contacts.json', 'utf8'));
     const wlg = contacts['Wellington City'];
     expect(wlg.entity).toBe('Tiaki Wai');
-    expect(wlg.emails).toContain('customer@wellingtonwater.co.nz');
+    // #78: the legacy Wellington Water mailbox is retired — Tiaki Wai's
+    // published customer mailbox + report form are the leak channels.
+    expect(wlg.emails).toContain('customer@tiakiwai.co.nz');
+    expect(wlg.verified_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(wlg.source_url).toContain('tiakiwai.co.nz');
+    expect(contacts['Lower Hutt City'].emails).toContain('customer@tiakiwai.co.nz');
+    expect(contacts['Upper Hutt City'].emails).toContain('customer@tiakiwai.co.nz');
     expect(contacts['Auckland'].emails).toContain('faults@water.co.nz');
   });
 });
