@@ -326,3 +326,11 @@ Adversarial review findings, all fixed in one pass:
 - **Cost control:** live runs fail fast without `FIRECRAWL_API_KEY`. Before billable calls they declare CloudManagement intent using Firecrawl credit accounting (2 credits per search, 1 credit per scraped page) and the conservative budget conversion `FIRECRAWL_BUDGET_USD_PER_CREDIT` (default 0.005, budget control rather than invoice cost). Final actual calls/credits are reported back. `--dry-run` prints exact queries and worst-case credits without network or key.
 - **Evidence model:** each field query selects the first official-looking council/water-entity result, scrapes only that page, and records source URL, retrieval time, evidence lines, confidence, and an official-page heuristic. Fixture tests cover extraction and reporting; tests make no network calls.
 - **Alexandria:** not used — the available government index is US-focused and no NZ council/local-government/water provider was found. Ordinary Firecrawl search plus targeted scrape remains the pilot path.
+
+<a id="d-29"></a>
+## D-29 — Boundary gaps: coverage simplification + nearest-zone fallback (#79)
+
+- **Problem:** per-polygon `ST_SimplifyPreserveTopology` made neighbouring TA borders diverge, leaving thin holes where report intake returned 422.
+- **Spec does:** boundary files are simplified as a polygon coverage with shapely/GEOS `coverage_simplify`; `import-zones.ts` imports GeoJSON exactly by default and per-polygon simplification is opt-in. `scripts/check-zone-coverage.py` measures union holes and overlapping pairs during refresh.
+- **Runtime guarantee:** when no zone covers a point, `zoneForPoint()` chooses the nearest zone whose boundary is within 100 m (geography distance). Outside 100 m the report is still rejected as outside the service area.
+- **PostGIS rejected for the refresh:** `ST_CoverageSimplify` needs GEOS 3.12+. The Debian `postgis/postgis:16-3.4` local image and `postgis/postgis:16-3.5` deploy image are built against GEOS 3.9, even though they expose PostGIS 3.4/3.5. shapely 2.2 wheels use a new enough GEOS and need no production dependency.
